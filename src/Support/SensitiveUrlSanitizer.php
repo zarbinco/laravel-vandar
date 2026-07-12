@@ -233,9 +233,9 @@ final class SensitiveUrlSanitizer
     }
 
     /**
-     * @param  array<string, mixed>  $parameters
+     * @param  array<int|string, mixed>  $parameters
      * @param  array<string, bool>  $sensitiveKeys
-     * @return array<string, mixed>
+     * @return array<int|string, mixed>
      */
     private static function sanitizeParameters(array $parameters, array $sensitiveKeys): array
     {

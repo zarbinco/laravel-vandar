@@ -10,6 +10,7 @@ Use this checklist before tagging a package release.
 - Run `composer validate --strict`
 - Run `composer format:test`
 - Run `composer analyse`
+- Run `composer audit:api`
 - Run `composer test`
 - Run `composer release:audit`
 - Confirm no `composer.lock` is included in the release archive
@@ -17,6 +18,7 @@ Use this checklist before tagging a package release.
 - Confirm `REVIEW_NOTES.md` is not tracked or included in the release archive
 - Confirm no real credentials are present
 - Confirm `docs/endpoint-support.md` is current
+- Confirm `docs/en/backward-compatibility.md` and `docs/fa/backward-compatibility.md` are current
 - Confirm `CHANGELOG.md` has release notes
 - Confirm README installation works
 - Confirm Laravel package discovery is correct

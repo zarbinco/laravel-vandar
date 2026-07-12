@@ -2,7 +2,7 @@
 
 [English](usage.md) | [فارسی](../fa/usage.md)
 
-Laravel Vandar SDK is developed and maintained by Zarbin Information Technology Development Company. Examples use fake placeholder values only.
+Laravel Vandar SDK is developed and maintained by Zarbin ITD Company. Examples use fake placeholder values only.
 
 The package is pre-1.0. Review `CHANGELOG.md`, `UPGRADE.md`, and the endpoint support matrix before upgrading early releases.
 
@@ -276,6 +276,41 @@ $batch = Vandar::batchSettlements()->create([
 ]);
 ```
 
+## Optional Typed Request Data Objects
+
+Array payloads remain the primary supported API. The optional request-data objects are additive helpers for IDE completion and local structure; existing applications do not need to migrate.
+
+```php
+use Zarbinco\LaravelVandar\DTO\IpgSendData;
+use Zarbinco\LaravelVandar\DTO\RefundCreateData;
+use Zarbinco\LaravelVandar\DTO\SettlementCreateData;
+use Zarbinco\LaravelVandar\Facades\Vandar;
+
+$payment = Vandar::ipg()->sendData(new IpgSendData(
+    amount: 100000,
+    callbackUrl: 'https://example.com/payments/callback',
+    factorNumber: 'fake-factor-number',
+    description: 'Fake payment description',
+    additional: ['custom_field' => 'fake-custom-value'],
+));
+
+$settlement = Vandar::settlements()->createData(new SettlementCreateData(
+    iban: 'fake-iban',
+    amount: 100000,
+    trackId: 'fake-track-id',
+));
+
+$refund = Vandar::refunds()->createData(
+    transactionId: 'fake-transaction-id',
+    data: new RefundCreateData(
+        amount: 100000,
+        trackId: 'fake-track-id',
+    ),
+);
+```
+
+Every request-data object implements `toArray()`. Optional fields are omitted only when they are `null`; valid `0`, `false`, and empty-string values remain in the payload. The `additional` array is passed through for documented or future endpoint fields, while typed core fields keep precedence over conflicting additional keys. Reserved typed keys are ignored from `additional` even when the typed value is `null`. DTOs do not perform remote business validation, resolve services, send network requests, or log payload values.
+
 ## Subscription / Direct Debit
 
 Direct Debit / Subscription services may require merchant or account activation from Vandar. The authorization redirect URL is for sending the user to the Vandar or bank authorization flow. The package only sends requests and returns `VandarResponse`; your application must store authorization IDs, withdrawal IDs, track IDs, refund IDs, and statuses safely.
@@ -326,6 +361,18 @@ All resource calls return `Zarbinco\LaravelVandar\DTO\VandarResponse`.
 `json()` returns the parsed JSON array when available. `body()` keeps the raw response body for debugging, and `redactedBody()` returns a safer text body for logs. Use `jsonParseFailed()` to detect malformed JSON or unexpected upstream response bodies. Never log raw response bodies in production.
 
 Do not log `$response->body()`, `$response->json()`, or `$response->toArray()` directly in production unless parsed JSON and headers have been redacted. `toArray()` includes `redacted_body` instead of raw body, but it preserves parsed JSON and headers for compatibility. Package exception context is redacted automatically.
+
+For backward compatibility, `json()` remains array-oriented. If a service returns valid top-level scalar JSON such as `"ok"`, `123`, `true`, `false`, or `null`, `json()` still returns `[]`. Use the explicit decoded helpers when scalar JSON matters:
+
+```php
+if ($response->hasDecodedJson()) {
+    $decoded = $response->decodedJson();
+}
+
+$scalar = $response->jsonScalar(default: null);
+```
+
+`hasDecodedJson()` is true for any non-empty valid JSON value, including valid JSON `null`. `decodedJson($default)` returns the default only when no valid JSON value was decoded. `jsonScalar($default)` returns only string, integer, float, or boolean values. `toArray()` keeps its existing key shape.
 
 ```php
 $response = Vandar::ipg()->verify($token);

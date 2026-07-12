@@ -49,4 +49,4 @@ fakeها فقط callهای HTTP را جایگزین می‌کنند. تست اپ
 composer ci
 ```
 
-این دستور validation، Pint test، static analysis، PHPUnit و release audit را اجرا می‌کند.
+این دستور validation، Pint test، static analysis، public API audit، PHPUnit و release audit را اجرا می‌کند.

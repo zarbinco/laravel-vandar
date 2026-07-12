@@ -27,6 +27,8 @@ final class VandarResponse
         private readonly array $headers = [],
         private readonly ?string $body = null,
         private readonly bool $jsonParseFailed = false,
+        private readonly mixed $decodedJson = null,
+        private readonly bool $hasDecodedJson = false,
     ) {}
 
     public function status(): int
@@ -67,6 +69,23 @@ final class VandarResponse
     public function jsonParseFailed(): bool
     {
         return $this->jsonParseFailed;
+    }
+
+    public function hasDecodedJson(): bool
+    {
+        return $this->hasDecodedJson;
+    }
+
+    public function decodedJson(mixed $default = null): mixed
+    {
+        return $this->hasDecodedJson ? $this->decodedJson : $default;
+    }
+
+    public function jsonScalar(mixed $default = null): mixed
+    {
+        return is_scalar($this->decodedJson) && $this->hasDecodedJson
+            ? $this->decodedJson
+            : $default;
     }
 
     public function contentType(): ?string
@@ -347,7 +366,7 @@ final class VandarResponse
             return $this;
         }
 
-        $message = $this->message('Vandar request failed.');
+        $message = $this->message('Vandar request failed.') ?? 'Vandar request failed.';
         $response = SensitiveDataRedactor::redact($this->toArray());
 
         throw match (true) {

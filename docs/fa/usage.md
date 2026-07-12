@@ -88,6 +88,18 @@ $response->throw();
 
 برای diagnostics مربوط به body خام، از `redactedBody()` استفاده کنید. در production، مقدارهای `$response->body()`، `$response->json()` یا `$response->toArray()` را مستقیم لاگ نکنید مگر اینکه JSON و headerها را جداگانه redact کرده باشید. `toArray()` برای سازگاری، JSON و headerها را حفظ می‌کند.
 
+برای سازگاری، `json()` همچنان array-oriented است. اگر یک سرویس JSON معتبر scalar مثل `"ok"`، `123`، `true`، `false` یا `null` برگرداند، `json()` همچنان `[]` می‌دهد. برای این حالت‌ها از helperهای explicit استفاده کنید:
+
+```php
+if ($response->hasDecodedJson()) {
+    $decoded = $response->decodedJson();
+}
+
+$scalar = $response->jsonScalar(default: null);
+```
+
+`hasDecodedJson()` برای هر JSON معتبر و non-empty، حتی JSON معتبر `null`، مقدار `true` می‌دهد. `decodedJson($default)` فقط وقتی default را برمی‌گرداند که JSON معتبری decode نشده باشد. `jsonScalar($default)` فقط string، integer، float یا boolean برمی‌گرداند. شکل خروجی `toArray()` تغییر نکرده است.
+
 ## Resourceها
 
 ```text
@@ -171,6 +183,41 @@ $redirectUrl = Vandar::ipg()->redirectUrl('fake-payment-token');
 ```
 
 الگوی امن این است که بعد از callback از `verifyCallback()` یا `verify()` استفاده کنید و تصمیم نهایی را داخل اپلیکیشن خودتان بگیرید.
+
+## Request-data DTOهای اختیاری
+
+payloadهای آرایه‌ای همچنان API اصلی و پشتیبانی‌شده هستند. request-data DTOها helperهای اختیاری برای IDE completion و ساختار محلی‌اند و کدهای فعلی لازم نیست migrate شوند.
+
+```php
+use Zarbinco\LaravelVandar\DTO\IpgSendData;
+use Zarbinco\LaravelVandar\DTO\RefundCreateData;
+use Zarbinco\LaravelVandar\DTO\SettlementCreateData;
+use Zarbinco\LaravelVandar\Facades\Vandar;
+
+$payment = Vandar::ipg()->sendData(new IpgSendData(
+    amount: 100000,
+    callbackUrl: 'https://example.com/payments/callback',
+    factorNumber: 'fake-factor-number',
+    description: 'Fake payment description',
+    additional: ['custom_field' => 'fake-custom-value'],
+));
+
+$settlement = Vandar::settlements()->createData(new SettlementCreateData(
+    iban: 'fake-iban',
+    amount: 100000,
+    trackId: 'fake-track-id',
+));
+
+$refund = Vandar::refunds()->createData(
+    transactionId: 'fake-transaction-id',
+    data: new RefundCreateData(
+        amount: 100000,
+        trackId: 'fake-track-id',
+    ),
+);
+```
+
+همه‌ی request-data DTOها `toArray()` دارند. فیلدهای اختیاری فقط وقتی `null` باشند حذف می‌شوند؛ مقدارهای معتبر مثل `0`، `false` و string خالی در payload باقی می‌مانند. آرایه‌ی `additional` برای fieldهای مستند یا آینده‌ی endpointها pass-through است، اما فیلدهای typed core نسبت به کلیدهای conflicting داخل `additional` اولویت دارند. کلیدهای reserved مربوط به فیلدهای typed حتی وقتی مقدار typed برابر `null` باشد از `additional` پذیرفته نمی‌شوند. DTOها remote business validation انجام نمی‌دهند، service resolve نمی‌کنند، network request نمی‌فرستند و payload را لاگ نمی‌کنند.
 
 ## Subscription / Direct Debit
 

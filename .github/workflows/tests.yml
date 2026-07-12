@@ -192,6 +192,9 @@ jobs:
       - name: Run PHPStan
         run: vendor/bin/phpstan analyse --memory-limit=1G
 
+      - name: Run Public API Audit
+        run: composer audit:api
+
       - name: Run Release Audit
         run: php scripts/audit-release.php
 

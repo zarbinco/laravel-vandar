@@ -63,6 +63,7 @@ This runs:
 composer validate --strict
 composer format:test
 composer analyse
+composer audit:api
 composer test
 composer release:audit
 ```

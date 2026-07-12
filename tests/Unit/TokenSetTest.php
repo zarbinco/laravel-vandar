@@ -58,6 +58,7 @@ final class TokenSetTest extends TestCase
         );
 
         $this->assertNotNull($tokens);
+        $this->assertNotNull($tokens->expiresAt);
         $this->assertTrue($expiresAt->equalTo($tokens->expiresAt));
     }
 
@@ -73,6 +74,7 @@ final class TokenSetTest extends TestCase
         );
 
         $this->assertNotNull($tokens);
+        $this->assertNotNull($tokens->expiresAt);
         $this->assertTrue($expiresAt->equalTo($tokens->expiresAt));
     }
 
@@ -88,6 +90,7 @@ final class TokenSetTest extends TestCase
         );
 
         $this->assertNotNull($tokens);
+        $this->assertNotNull($tokens->expiresAt);
         $this->assertTrue(CarbonImmutable::instance($expiresAt)->equalTo($tokens->expiresAt));
     }
 

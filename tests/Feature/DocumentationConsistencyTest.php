@@ -13,6 +13,7 @@ final class DocumentationConsistencyTest extends TestCase
      */
     private array $docFiles = [
         'usage.md',
+        'backward-compatibility.md',
         'security.md',
         'testing.md',
         'endpoint-support.md',
@@ -30,7 +31,7 @@ final class DocumentationConsistencyTest extends TestCase
             'English | [فارسی](README.fa.md)',
             '# Laravel Vandar SDK',
             'A structured, secure, and Laravel-native integration with Vandar APIs.',
-            'Zarbin Information Technology Development Company',
+            'Zarbin ITD Company',
             'https://zarbinco.com',
             'https://github.com/zarbinco/laravel-vandar',
             'composer require zarbinco/laravel-vandar',
@@ -110,6 +111,20 @@ final class DocumentationConsistencyTest extends TestCase
         foreach ($this->docFiles as $file) {
             $this->assertFileExists($this->projectPath("docs/en/{$file}"));
             $this->assertFileExists($this->projectPath("docs/fa/{$file}"));
+        }
+    }
+
+    public function test_backward_compatibility_request_data_examples_do_not_put_reserved_description_in_additional(): void
+    {
+        foreach ([
+            'docs/en/backward-compatibility.md',
+            'docs/fa/backward-compatibility.md',
+        ] as $path) {
+            $docs = $this->readProjectFile($path);
+
+            $this->assertStringContainsString("description: 'Fake payment description'", $docs);
+            $this->assertStringContainsString("additional: ['custom_field' => 'fake-custom-value']", $docs);
+            $this->assertStringNotContainsString("additional: ['description' => 'Fake payment description']", $docs);
         }
     }
 
@@ -233,14 +248,14 @@ final class DocumentationConsistencyTest extends TestCase
 
         $this->assertSame('zarbinco/laravel-vandar', $composer['name'] ?? null);
         $this->assertSame(
-            'A structured Laravel SDK for integrating with Vandar APIs, developed and maintained by Zarbin Information Technology Development Company.',
+            'A structured Laravel SDK for integrating with Vandar APIs, developed and maintained by Zarbin ITD Company.',
             $composer['description'] ?? null,
         );
         $this->assertSame('https://zarbinco.com', $composer['homepage'] ?? null);
         $this->assertSame('https://github.com/zarbinco/laravel-vandar/issues', $composer['support']['issues'] ?? null);
         $this->assertSame('https://github.com/zarbinco/laravel-vandar#readme', $composer['support']['docs'] ?? null);
         $this->assertSame('https://github.com/zarbinco/laravel-vandar', $composer['support']['source'] ?? null);
-        $this->assertSame('Zarbin Information Technology Development Company', $composer['authors'][0]['name'] ?? null);
+        $this->assertSame('Zarbin ITD Company', $composer['authors'][0]['name'] ?? null);
         $this->assertSame('https://zarbinco.com', $composer['authors'][0]['homepage'] ?? null);
         $this->assertSame('php scripts/audit-release.php', $composer['scripts']['audit:release'] ?? null);
         $this->assertFileExists($this->projectPath('scripts/audit-release.php'));

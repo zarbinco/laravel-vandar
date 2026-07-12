@@ -1,6 +1,6 @@
 {
     "name": "zarbinco/laravel-vandar",
-    "description": "A structured Laravel SDK for integrating with Vandar APIs, developed and maintained by Zarbin Information Technology Development Company.",
+    "description": "A structured Laravel SDK for integrating with Vandar APIs, developed and maintained by Zarbin ITD Company.",
     "type": "library",
     "license": "MIT",
     "homepage": "https://zarbinco.com",
@@ -26,7 +26,7 @@
     },
     "authors": [
         {
-            "name": "Zarbin Information Technology Development Company",
+            "name": "Zarbin ITD Company",
             "homepage": "https://zarbinco.com"
         }
     ],
@@ -74,12 +74,14 @@
         "pint:test": "@format:test",
         "analyse": "phpstan analyse --memory-limit=1G",
         "phpstan": "@analyse",
+        "audit:api": "vendor/bin/phpunit tests/Feature/PublicApiCompatibilityTest.php",
         "audit:release": "php scripts/audit-release.php",
         "release:audit": "@audit:release",
         "ci": [
             "@validate:strict",
             "@format:test",
             "@analyse",
+            "@audit:api",
             "@test",
             "@release:audit"
         ]

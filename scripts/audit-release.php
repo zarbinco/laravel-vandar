@@ -44,7 +44,7 @@ if (is_array($composer)) {
     $expectedComposerValues = [
         'composer.json description identifies Zarbin-maintained SDK' => [
             $composer['description'] ?? null,
-            'A structured Laravel SDK for integrating with Vandar APIs, developed and maintained by Zarbin Information Technology Development Company.',
+            'A structured Laravel SDK for integrating with Vandar APIs, developed and maintained by Zarbin ITD Company.',
         ],
         'composer.json homepage is Zarbin website' => [
             $composer['homepage'] ?? null,
@@ -64,7 +64,7 @@ if (is_array($composer)) {
         ],
         'composer.json author identifies Zarbin company' => [
             $composer['authors'][0]['name'] ?? null,
-            'Zarbin Information Technology Development Company',
+            'Zarbin ITD Company',
         ],
         'composer.json author homepage is Zarbin website' => [
             $composer['authors'][0]['homepage'] ?? null,
@@ -74,11 +74,20 @@ if (is_array($composer)) {
             $composer['scripts']['audit:release'] ?? null,
             'php scripts/audit-release.php',
         ],
+        'composer audit:api points to public API compatibility test' => [
+            $composer['scripts']['audit:api'] ?? null,
+            'vendor/bin/phpunit tests/Feature/PublicApiCompatibilityTest.php',
+        ],
     ];
 
     foreach ($expectedComposerValues as $message => [$actual, $expected]) {
         $actual === $expected ? $pass($message) : $fail($message);
     }
+
+    $ciScript = $composer['scripts']['ci'] ?? null;
+    is_array($ciScript) && in_array('@audit:api', $ciScript, true)
+        ? $pass('composer ci includes public API audit')
+        : $fail('composer ci includes public API audit');
 
     is_file($path('scripts/audit-release.php'))
         ? $pass('composer audit:release target exists')
@@ -108,26 +117,70 @@ foreach ([
     'docs/endpoint-support.md',
     'docs/security.md',
     'docs/usage.md',
+    'docs/backward-compatibility.md',
     'docs/release-checklist.md',
     'docs/production-checklist.md',
+    'docs/en/backward-compatibility.md',
     'docs/en/README.md',
     'docs/fa/README.md',
+    'docs/fa/backward-compatibility.md',
     'docs/en/endpoint-support.md',
     'docs/fa/endpoint-support.md',
+    'tests/Fixtures/public-api.php',
+    'tests/Fixtures/public-api-properties.php',
+    'tests/Fixtures/public-api-inheritance.php',
+    'tests/Feature/PublicApiCompatibilityTest.php',
+    'tests/Feature/StaticAnalysisConfigurationTest.php',
 ] as $requiredFile) {
     is_file($path($requiredFile))
         ? $pass("{$requiredFile} exists")
         : $fail("{$requiredFile} exists");
 }
 
+$phpstanConfig = is_file($path('phpstan.neon.dist'))
+    ? (string) file_get_contents($path('phpstan.neon.dist'))
+    : '';
+
+preg_match('/^\s*level:\s*8\s*$/m', $phpstanConfig) === 1
+    ? $pass('PHPStan is configured at level 8')
+    : $fail('PHPStan is configured at level 8');
+
+stripos($phpstanConfig, 'baseline') === false
+    ? $pass('PHPStan baseline is not referenced')
+    : $fail('PHPStan baseline is not referenced');
+
+stripos($phpstanConfig, 'ignoreErrors') === false
+    ? $pass('PHPStan ignoreErrors is not configured')
+    : $fail('PHPStan ignoreErrors is not configured');
+
+$apiManifest = is_file($path('tests/Fixtures/public-api.php'))
+    ? (string) file_get_contents($path('tests/Fixtures/public-api.php'))
+    : '';
+
+str_contains($apiManifest, "'__construct'")
+    ? $pass('public API manifest covers selected constructors')
+    : $fail('public API manifest covers selected constructors');
+
+is_file($path('tests/Fixtures/public-api-properties.php'))
+    ? $pass('public DTO property compatibility fixture exists')
+    : $fail('public DTO property compatibility fixture exists');
+
+is_file($path('tests/Fixtures/public-api-inheritance.php'))
+    ? $pass('public exception hierarchy compatibility fixture exists')
+    : $fail('public exception hierarchy compatibility fixture exists');
+
 foreach ([
     'README.md contains English language selector' => ['README.md', 'English | [فارسی](README.fa.md)'],
     'README.fa.md contains Persian language selector' => ['README.fa.md', '[English](README.md) | فارسی'],
     'docs/en/README.md links repository README and Persian docs' => ['docs/en/README.md', '[Repository README](../../README.md) | [فارسی](../fa/README.md)'],
     'docs/fa/README.md links Persian repository README and English docs' => ['docs/fa/README.md', '[README فارسی مخزن](../../README.fa.md) | [English](../en/README.md)'],
+    'docs/en/README.md links compatibility policy' => ['docs/en/README.md', 'backward-compatibility.md'],
+    'docs/fa/README.md links compatibility policy' => ['docs/fa/README.md', 'backward-compatibility.md'],
+    'English compatibility policy documents public API audit' => ['docs/en/backward-compatibility.md', 'Public API compatibility is checked automatically'],
+    'Persian compatibility policy documents public API audit' => ['docs/fa/backward-compatibility.md', 'سازگاری API عمومی به‌صورت خودکار بررسی می‌شود'],
     'README.md keeps secure SDK subtitle' => ['README.md', 'A structured, secure, and Laravel-native integration with Vandar APIs.'],
     'README.fa.md keeps secure SDK subtitle' => ['README.fa.md', 'یکپارچه‌سازی ساختاریافته، امن و سازگار با معماری Laravel برای APIهای وندار'],
-    'README.md identifies Zarbin company' => ['README.md', 'Zarbin Information Technology Development Company'],
+    'README.md identifies Zarbin company' => ['README.md', 'Zarbin ITD Company'],
     'README.fa.md identifies Zarbin company' => ['README.fa.md', 'شرکت توسعه فناوری اطلاعات زربین'],
     'README.md includes Zarbin website' => ['README.md', 'https://zarbinco.com'],
     'README.fa.md includes Zarbin website' => ['README.fa.md', 'https://zarbinco.com'],
@@ -222,9 +275,13 @@ if ($trackedFiles !== []) {
         if ($trackedFile === 'composer.lock') {
             $fail('composer.lock is not committed for this library package');
         }
+
+        if (basename($trackedFile) === 'phpstan-baseline.neon') {
+            $fail('PHPStan baseline file is not tracked');
+        }
     }
 
-    $pass('tracked files do not include vendor/, node_modules/, .env, .phpunit.result.cache, or composer.lock');
+    $pass('tracked files do not include vendor/, node_modules/, .env, .phpunit.result.cache, composer.lock, or PHPStan baseline');
 } else {
     is_file($path('.env')) ? $fail('.env is absent') : $pass('.env is absent');
 }

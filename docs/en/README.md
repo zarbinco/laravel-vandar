@@ -2,7 +2,7 @@
 
 [Repository README](../../README.md) | [فارسی](../fa/README.md)
 
-`zarbinco/laravel-vandar` is a structured Laravel SDK for Vandar APIs, developed and maintained by **Zarbin Information Technology Development Company**.
+`zarbinco/laravel-vandar` is a structured Laravel SDK for Vandar APIs, developed and maintained by **Zarbin ITD Company**.
 
 - Company website: https://zarbinco.com
 - Repository: https://github.com/zarbinco/laravel-vandar
@@ -27,6 +27,7 @@ Laravel 13 requires PHP 8.3 or newer. Laravel 13 cannot be installed on PHP 8.2.
 
 - [Installation and configuration](usage.md#installation)
 - [Usage guide](usage.md)
+- [Backward compatibility policy](backward-compatibility.md)
 - [Security notes](security.md)
 - [Testing with fakes](testing.md)
 - [Endpoint support matrix](endpoint-support.md)
@@ -57,7 +58,7 @@ This package sends Vandar API requests and returns Vandar responses. It does not
 
 ## Developed and maintained by
 
-**Zarbin Information Technology Development Company**
+**Zarbin ITD Company**
 
 - Website: https://zarbinco.com
 - GitHub: https://github.com/zarbinco

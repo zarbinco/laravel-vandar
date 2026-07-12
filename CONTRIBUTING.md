@@ -19,7 +19,7 @@ Before opening a pull request, run:
 composer ci
 ```
 
-`composer ci` runs strict Composer validation, Pint format checks, PHPStan/Larastan, PHPUnit, and the release audit. The GitHub lowest-dependency job focuses on runtime/test compatibility and skips dev-tool-only checks such as formatting and static analysis.
+`composer ci` runs strict Composer validation, Pint format checks, PHPStan/Larastan, the public API audit, PHPUnit, and the release audit. The GitHub lowest-dependency job focuses on runtime/test compatibility and skips dev-tool-only checks such as formatting and static analysis.
 
 ## Compatibility Checks
 
@@ -41,6 +41,7 @@ Testbench is a package development dependency, not a runtime dependency for cons
 - Do not use real Vandar credentials, API keys, cards, IBANs, national codes, mobile numbers, callback URLs, or private customer/payment data in tests, docs, issues, or pull requests.
 - Keep tests offline with Laravel HTTP fakes or `Vandar::fake()`.
 - Update docs when public APIs or security guidance changes.
+- Keep public API changes additive when possible, and update the public API manifest intentionally when a supported signature changes.
 
 ## Release Checks
 

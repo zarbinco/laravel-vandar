@@ -87,7 +87,10 @@ final class PendingVandarRequestResponseBodyTest extends TestCase
 
         $this->assertSame([], $response->json());
         $this->assertSame('"ok"', $response->body());
-        $this->assertTrue($response->jsonParseFailed());
+        $this->assertFalse($response->jsonParseFailed());
+        $this->assertTrue($response->hasDecodedJson());
+        $this->assertSame('ok', $response->decodedJson());
+        $this->assertSame('ok', $response->jsonScalar());
     }
 
     public function test_malformed_json_response_can_be_inspected_safely(): void

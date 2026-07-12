@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Zarbinco\LaravelVandar\Resources;
 
+use Zarbinco\LaravelVandar\DTO\SettlementCreateData;
 use Zarbinco\LaravelVandar\DTO\VandarResponse;
 use Zarbinco\LaravelVandar\Http\VandarClient;
 use Zarbinco\LaravelVandar\Support\BusinessResolver;
@@ -24,12 +25,22 @@ final class SettlementResource
         return $this->client->post('api', $this->v3Path($business, 'settlement/store'), $payload, allowRetry: false);
     }
 
+    public function createData(SettlementCreateData $data, ?string $business = null): VandarResponse
+    {
+        return $this->create($data->toArray(), $business);
+    }
+
     /**
      * @param  array<string, mixed>  $payload
      */
     public function store(array $payload, ?string $business = null): VandarResponse
     {
         return $this->create($payload, $business);
+    }
+
+    public function storeData(SettlementCreateData $data, ?string $business = null): VandarResponse
+    {
+        return $this->createData($data, $business);
     }
 
     public function find(string|int $trackId, ?string $business = null): VandarResponse

@@ -232,15 +232,17 @@ final class PendingVandarRequest
         $body = $response->body();
         $json = [];
         $jsonParseFailed = false;
+        $decodedJson = null;
+        $hasDecodedJson = false;
 
         if (trim($body) !== '') {
             try {
                 $decoded = json_decode($body, true, flags: JSON_THROW_ON_ERROR);
+                $decodedJson = $decoded;
+                $hasDecodedJson = true;
 
                 if (is_array($decoded)) {
                     $json = $decoded;
-                } elseif ($this->headersContainJsonContentType($response->headers())) {
-                    $jsonParseFailed = true;
                 }
             } catch (JsonException) {
                 $jsonParseFailed = true;
@@ -253,32 +255,11 @@ final class PendingVandarRequest
             headers: $response->headers(),
             body: $body,
             jsonParseFailed: $jsonParseFailed,
+            decodedJson: $decodedJson,
+            hasDecodedJson: $hasDecodedJson,
         );
     }
 
-    /**
-     * @param  array<string, mixed>  $headers
-     */
-    private function headersContainJsonContentType(array $headers): bool
-    {
-        foreach ($headers as $name => $value) {
-            if (mb_strtolower((string) $name) !== 'content-type') {
-                continue;
-            }
-
-            foreach ((array) $value as $headerValue) {
-                if (is_scalar($headerValue) && str_contains(mb_strtolower((string) $headerValue), 'json')) {
-                    return true;
-                }
-            }
-        }
-
-        return false;
-    }
-
-    /**
-     * @param  array<string, mixed>  $options
-     */
     /**
      * @param  array<string, mixed>  $options
      * @return array<string, mixed>

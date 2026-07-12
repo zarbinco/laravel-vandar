@@ -74,6 +74,14 @@ Only enable money-moving retries when your application has explicit idempotency,
 
 This is a retry-safety correction. Projects that expected the global flag to replay protected endpoints now receive the original `429` response and should reconcile state before deciding whether any manual retry is safe.
 
+### Additive request-data DTOs and scalar JSON helpers
+
+Typed request-data objects are optional helpers for IPG send, settlement creation, and refund creation. Existing array payload methods remain supported and keep their signatures, defaults, aliases, endpoint paths, payload casing, authentication behavior, and retry behavior.
+
+No application migration is required. New code may use `IpgSendData`, `SettlementCreateData`, or `RefundCreateData` with the additive `sendData()`, `createData()`, `storeData()`, or `transactionData()` resource methods. DTO `toArray()` output omits only `null` optional values; valid `0`, `false`, and empty strings remain present, and typed core fields take precedence over conflicting `additional` keys. Reserved typed keys are ignored from `additional` even when the typed value is `null`.
+
+`VandarResponse::json()` remains array-oriented, and `VandarResponse::toArray()` keeps its existing key shape. If an upstream service returns valid top-level scalar JSON, use `hasDecodedJson()`, `decodedJson()`, or `jsonScalar()` explicitly. Valid JSON `null` can be distinguished from invalid JSON by checking `hasDecodedJson()`.
+
 ### Endpoint support matrix
 
 Review [docs/endpoint-support.md](docs/endpoint-support.md) after every upgrade. It records implemented resource methods, aliases, known documentation ambiguities, and future modules.
@@ -100,6 +108,7 @@ The package includes Larastan/PHPStan static analysis and CI quality gates. Run 
 composer validate --strict
 composer format:test
 composer analyse
+composer audit:api
 composer test
 composer audit:release
 ```

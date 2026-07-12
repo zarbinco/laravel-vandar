@@ -7,6 +7,7 @@ namespace Zarbinco\LaravelVandar\Resources;
 use Illuminate\Contracts\Config\Repository as ConfigRepository;
 use Illuminate\Http\Request;
 use Zarbinco\LaravelVandar\DTO\IpgCallbackVerificationResult;
+use Zarbinco\LaravelVandar\DTO\IpgSendData;
 use Zarbinco\LaravelVandar\DTO\VandarResponse;
 use Zarbinco\LaravelVandar\Exceptions\VandarException;
 use Zarbinco\LaravelVandar\Exceptions\VandarIpgCallbackException;
@@ -42,6 +43,11 @@ final class IpgResource
         }
 
         return $this->client->post('ipg', '/api/v4/send', $payload, auth: false, allowRetry: false);
+    }
+
+    public function sendData(IpgSendData $data, ?string $apiKey = null): VandarResponse
+    {
+        return $this->send($data->toArray(), $apiKey);
     }
 
     public function redirectUrl(string|int $token): string

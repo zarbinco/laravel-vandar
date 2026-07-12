@@ -26,6 +26,7 @@ Laravel 13 به PHP 8.3 یا جدیدتر نیاز دارد و روی PHP 8.2 ن
 ## از کجا شروع کنم؟
 
 - [راهنمای نصب و استفاده](usage.md)
+- [سیاست سازگاری نسخه‌ها](backward-compatibility.md)
 - [نکات امنیتی](security.md)
 - [تست کردن با fakeها](testing.md)
 - [جدول endpointهای پشتیبانی‌شده](endpoint-support.md)

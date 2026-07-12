@@ -27,6 +27,10 @@ All notable changes to `zarbinco/laravel-vandar` will be documented in this file
 - Added `VANDAR_IBAN_DELETE_ENDPOINT_STYLE=path` with opt-in `documented` style for the ambiguous customer IBAN delete endpoint.
 - Added Testbench 11 development support, a semantic package compatibility contract test, explicit Laravel/Testbench/PHP CI jobs, and a coverage smoke job.
 - Added opt-in runtime hardening for missing-token fail-fast behavior, strict unexpected-exception propagation, and safe authenticated `401` recovery while preserving existing defaults.
+- Added optional typed request-data objects for IPG send, settlement creation, and refund creation while keeping existing array payload APIs fully supported.
+- Added explicit scalar JSON response helpers through `VandarResponse::hasDecodedJson()`, `decodedJson()`, and `jsonScalar()` while keeping `json()` and `toArray()` behavior unchanged.
+- Added an automated public API compatibility audit and backward-compatibility policy documentation.
+- Added constructor, public request-DTO property, and public exception hierarchy coverage to the API compatibility audit.
 
 ### Changed
 
@@ -48,6 +52,8 @@ All notable changes to `zarbinco/laravel-vandar` will be documented in this file
 - Coordinated opt-in `401` recovery with generic HTTP retry so rejected tokens are not resent before forced refresh while non-`401` transient retries still work.
 - Documented Laravel 11, 12, and 13 compatibility with the corresponding Testbench majors and supported PHP versions.
 - Preserved Composer security blocking in normal CI jobs while limiting advisory-only relaxation to the isolated lowest-dependency compatibility job.
+- Raised PHPStan/Larastan analysis to level 8 and added the public API audit to local and GitHub Actions quality gates.
+- Clarified that typed request-data keys are reserved and cannot be reintroduced through `additional` when the typed value is `null`.
 
 ### Security
 

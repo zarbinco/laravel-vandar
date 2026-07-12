@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Zarbinco\LaravelVandar\Resources;
 
+use Zarbinco\LaravelVandar\DTO\RefundCreateData;
 use Zarbinco\LaravelVandar\DTO\VandarResponse;
 use Zarbinco\LaravelVandar\Http\VandarClient;
 use Zarbinco\LaravelVandar\Support\BusinessResolver;
@@ -40,11 +41,21 @@ final class RefundResource
         );
     }
 
+    public function createData(string|int $transactionId, RefundCreateData $data, ?string $business = null): VandarResponse
+    {
+        return $this->create($transactionId, $data->toArray(), $business);
+    }
+
     /**
      * @param  array<string, mixed>  $payload
      */
     public function transaction(string|int $transactionId, array $payload = [], ?string $business = null): VandarResponse
     {
         return $this->create($transactionId, $payload, $business);
+    }
+
+    public function transactionData(string|int $transactionId, RefundCreateData $data, ?string $business = null): VandarResponse
+    {
+        return $this->createData($transactionId, $data, $business);
     }
 }

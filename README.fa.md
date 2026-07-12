@@ -76,11 +76,13 @@ Vandar::tokens();
 Vandar::raw();
 ```
 
+`Vandar::tokens()` برای اپلیکیشن‌هایی است که عمدا lifecycle مربوط به token را از طریق SDK مدیریت می‌کنند. خود accessor بخشی از سطح پشتیبانی‌شده‌ی facade است، اما methodهای سطح پایین `TokenManager` و جزئیات پیاده‌سازی token store زیر پوشش تضمین compatibility API عمومی نیستند.
+
 تمام resourceهای نام‌گذاری‌شده برای پاسخ‌های HTTP مقدار `Zarbinco\LaravelVandar\DTO\VandarResponse` برمی‌گردانند. این DTO برای بررسی status، خواندن JSON/data، پیام‌ها، خطاها، اطلاعات rate limit، diagnostics مربوط به body خام و خروجی redacted helper دارد.
 
 ## وضعیت پروژه
 
-پکیج در مرحله‌ی توسعه‌ی فعال پیش از نسخه‌ی 1.0 قرار دارد. شواهد فعلی مخزن شامل تست‌های PHPUnit، تحلیل PHPStan/Larastan، بررسی فرمت با Laravel Pint، Composer validation، CI در GitHub Actions، مستندات فارسی و انگلیسی، changelog، security policy، upgrade guide، مستندات endpointها، ابزارهای تست و نکات ایمنی مناسب production است.
+پکیج در مرحله‌ی توسعه‌ی فعال پیش از نسخه‌ی 1.0 قرار دارد. شواهد فعلی مخزن شامل تست‌های PHPUnit، تحلیل PHPStan/Larastan، public API compatibility audit، بررسی فرمت با Laravel Pint، Composer validation، CI در GitHub Actions، مستندات فارسی و انگلیسی، changelog، security policy، upgrade guide، مستندات endpointها، ابزارهای تست و نکات ایمنی مناسب production است.
 
 از آن‌جا که این پروژه یک SDK برای APIهای مالی است، بهتر است اپلیکیشن‌های مصرف‌کننده پیش از هر upgrade، جدول endpointهای پشتیبانی‌شده و راهنمای امنیتی را دوباره بررسی کنند.
 
@@ -142,6 +144,7 @@ if ($balance->successful()) {
 - [مستندات فارسی](docs/fa/README.md)
 - [مستندات انگلیسی](docs/en/README.md)
 - [نصب و استفاده](docs/fa/usage.md)
+- [سیاست سازگاری نسخه‌ها](docs/fa/backward-compatibility.md)
 - [جدول endpointهای پشتیبانی‌شده](docs/fa/endpoint-support.md)
 - [نکات امنیتی](docs/fa/security.md)
 - [تست با fakeها](docs/fa/testing.md)

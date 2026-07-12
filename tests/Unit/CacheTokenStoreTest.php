@@ -29,6 +29,7 @@ final class CacheTokenStoreTest extends TestCase
 
         $tokens = $this->app->make(CacheTokenStore::class)->tokens();
 
+        $this->assertNotNull($tokens);
         $this->assertSame('fake-config-access-token', $tokens->accessToken);
         $this->assertSame('fake-config-refresh-token', $tokens->refreshToken);
     }
@@ -44,6 +45,7 @@ final class CacheTokenStoreTest extends TestCase
         $tokens = $this->app->make(CacheTokenStore::class)->tokens();
 
         $this->assertNotNull($tokens);
+        $this->assertNotNull($tokens->expiresAt);
         $this->assertTrue($expiresAt->equalTo($tokens->expiresAt));
     }
 
@@ -109,6 +111,7 @@ final class CacheTokenStoreTest extends TestCase
 
         $this->assertNotNull($firstRead);
         $this->assertNotNull($secondRead);
+        $this->assertNotNull($secondRead->expiresAt);
         $this->assertSame('fake-config-access-token', $secondRead->accessToken);
         $this->assertTrue($expiresAt->equalTo($secondRead->expiresAt));
         $this->assertIsArray($cached);

@@ -1,6 +1,6 @@
 # Security Policy
 
-Laravel Vandar SDK is developed and maintained by Zarbin Information Technology Development Company.
+Laravel Vandar SDK is developed and maintained by Zarbin ITD Company.
 
 - Company website: https://zarbinco.com
 - Repository: https://github.com/zarbinco/laravel-vandar
@@ -44,6 +44,8 @@ The package does not automatically retry known unsafe money-moving requests. Mon
 Optional `401` recovery is disabled by default through `VANDAR_RETRY_SAFE_REQUESTS_AFTER_UNAUTHORIZED=false`. If enabled, it is limited to authenticated safe methods with `allowRetry: true`, forces a token refresh, and replays at most once. When generic HTTP retry is also enabled, the first `401` is reserved for forced refresh so the rejected token is not resent before refresh. Unsafe and financial requests are never replayed after `401`, and applications must still use idempotency, reconciliation, and transaction-status checks before repeating money-moving actions.
 
 Applications must enforce authorization, idempotency, duplicate-prevention, audit logging, reconciliation, operational review, and least-privilege access.
+
+Optional typed request-data objects do not validate remote business rules, resolve services, send network requests, or log payload values. Existing array APIs remain supported. Public API compatibility is checked automatically so accidental signature changes are caught before release.
 
 ## Runtime Hardening Toggles
 

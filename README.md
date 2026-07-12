@@ -10,7 +10,7 @@ English | [فارسی](README.fa.md)
 [![License](https://img.shields.io/github/license/zarbinco/laravel-vandar.svg)](LICENSE.md)
 
 Laravel Vandar SDK is designed, developed, and maintained by
-**Zarbin Information Technology Development Company**.
+**Zarbin ITD Company**.
 
 - Company website: https://zarbinco.com
 - Repository: https://github.com/zarbinco/laravel-vandar
@@ -76,11 +76,13 @@ Vandar::tokens();
 Vandar::raw();
 ```
 
+`Vandar::tokens()` exposes advanced token utilities for applications that intentionally manage token lifecycle through the SDK. The accessor itself is part of the supported facade surface, but low-level `TokenManager` methods and token-store implementation details are not covered by the public API compatibility guarantee.
+
 All named resources return `Zarbinco\LaravelVandar\DTO\VandarResponse` for HTTP responses, with helpers for status checks, JSON/data access, messages, errors, rate-limit metadata, raw body diagnostics, and redacted body output.
 
 ## Project status
 
-The package is in active pre-1.0 development. Current repository evidence includes automated PHPUnit tests, PHPStan/Larastan analysis, Laravel Pint formatting checks, Composer validation, GitHub Actions CI, bilingual documentation, a changelog, a security policy, an upgrade guide, endpoint support documentation, testing utilities, and production-oriented safety notes.
+The package is in active pre-1.0 development. Current repository evidence includes automated PHPUnit tests, PHPStan/Larastan analysis, a public API compatibility audit, Laravel Pint formatting checks, Composer validation, GitHub Actions CI, bilingual documentation, a changelog, a security policy, an upgrade guide, endpoint support documentation, testing utilities, and production-oriented safety notes.
 
 Because this is a financial API SDK, consuming applications should review the endpoint support matrix and safety guidance before each upgrade.
 
@@ -142,6 +144,7 @@ For production systems, read the security notes, payment integration guide, and 
 - [English documentation](docs/en/README.md)
 - [Persian documentation](docs/fa/README.md)
 - [Installation and usage](docs/en/usage.md)
+- [Backward compatibility policy](docs/en/backward-compatibility.md)
 - [Endpoint support matrix](docs/en/endpoint-support.md)
 - [Security notes](docs/en/security.md)
 - [Testing with fakes](docs/en/testing.md)
@@ -152,7 +155,7 @@ For production systems, read the security notes, payment integration guide, and 
 
 ## Developed and maintained by
 
-**Zarbin Information Technology Development Company**
+**Zarbin ITD Company**
 
 - Website: https://zarbinco.com
 - GitHub: https://github.com/zarbinco
