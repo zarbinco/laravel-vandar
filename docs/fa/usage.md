@@ -39,6 +39,8 @@ token storeهای پشتیبانی‌شده `config`، `cache` و `custom` هس�
 
 `VANDAR_AUTO_REFRESH` به‌صورت پیش‌فرض `false` است. اگر آن را `true` کنید، پکیج می‌تواند قبل از ارسال request احراز هویت‌شده، token نزدیک به انقضا را refresh کند. این رفتار نیاز به refresh token معتبر و token store قابل نوشتن دارد. این گزینه به معنی retry کردن همه‌ی requestهای ناموفق نیست و retry خودکار برای عملیات مالی اضافه نمی‌کند.
 
+`VANDAR_RETRY_MONEY_MOVING_REQUESTS=true` فقط یک opt-in سراسری برای requestهای unsafe است که خود endpoint هم اجازه‌ی retry داده باشد. این گزینه محافظت endpoint-level را دور نمی‌زند. هر endpoint که با `allowRetry: false` صدا زده شود، بعد از response با status `429` به‌صورت خودکار replay نمی‌شود و همان response rate-limited به اپلیکیشن برمی‌گردد تا اپلیکیشن reconciliation و تصمیم امن بعدی را انجام دهد.
+
 برای production معمولا یکی از این دو مسیر مناسب است:
 
 - cache token store همراه با اجرای زمان‌بندی‌شده‌ی `php artisan vandar:refresh-token`
@@ -175,4 +177,4 @@ $authorization = Vandar::subscriptions()->createAuthorization([
 ]);
 ```
 
-withdrawal و refund مالی به‌صورت پیش‌فرض retry خودکار نمی‌شوند. اگر timeout یا response نامشخص گرفتید، قبل از تکرار عملیات مالی حتما reconciliation انجام دهید.
+withdrawal و refund مالی به‌صورت پیش‌فرض retry خودکار نمی‌شوند. حتی وقتی retry سراسری عملیات مالی را فعال کرده‌اید، veto در سطح endpoint نهایی است. اگر timeout یا response نامشخص گرفتید، قبل از تکرار عملیات مالی حتما reconciliation انجام دهید.

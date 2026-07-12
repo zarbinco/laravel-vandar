@@ -41,6 +41,8 @@ VANDAR_RETRY_MONEY_MOVING_REQUESTS=false
 
 Token refresh is lock-protected to reduce duplicate refresh calls when many requests hit near token expiry. Vandar also applies request limits; safe methods may be retried once on `429`, while money-moving requests are not retried by default.
 
+`VANDAR_RETRY_MONEY_MOVING_REQUESTS=true` is a global opt-in for unsafe requests that also allow retry at the endpoint level. It does not override endpoint-level retry protection. Any endpoint called with `allowRetry: false` is never automatically replayed after a `429` response, so protected financial operations return the original rate-limited response for the application to reconcile and handle.
+
 `VANDAR_AUTO_REFRESH` defaults to `false` so existing applications keep their current token lifecycle without code changes. When explicitly set to `true`, authenticated requests may refresh an expiring access token before the API request is sent. Auto-refresh uses the configured refresh token, token store, lock, and retry settings; it requires a valid refresh token and a token store that can save refreshed tokens. It does not mean the package retries every failed API request. Production users can continue using a scheduled `vandar:refresh-token` command, or enable `VANDAR_AUTO_REFRESH=true` after testing the behavior with their token store.
 
 Env/config fallback tokens remain supported, mainly as a bootstrap or development convenience. Set `VANDAR_ACCESS_TOKEN_EXPIRES_AT` to an ISO 8601 datetime or Unix timestamp when you know the real token expiry; otherwise the existing `VANDAR_ACCESS_TOKEN_TTL_SECONDS` fallback behavior is preserved. `VANDAR_PERSIST_CONFIG_FALLBACK_TO_CACHE` defaults to `false`; when enabled with the cache token store, config fallback tokens are written into cache on first read and future reads prefer the cached token state. Existing apps do not need code changes unless they want these opt-in behaviors.
@@ -299,7 +301,7 @@ $refund = Vandar::subscriptions()->createRefund([
 ]);
 ```
 
-Money-moving direct debit withdrawal and refund calls are not retried automatically by default. Your application still needs idempotency, authorization, reconciliation, and duplicate-prevention. Do not log sensitive bank, account, card, IBAN, mobile, national-code, authorization, withdrawal, refund, or customer values without redaction.
+Money-moving direct debit withdrawal and refund calls are not retried automatically by default. Even when global money-moving retries are enabled, endpoint-level retry vetoes remain final. Your application still needs idempotency, authorization, reconciliation, and duplicate-prevention. Do not log sensitive bank, account, card, IBAN, mobile, national-code, authorization, withdrawal, refund, or customer values without redaction.
 
 ## Avand/Cash-In
 

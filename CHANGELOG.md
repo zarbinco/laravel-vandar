@@ -42,6 +42,7 @@ All notable changes to `zarbinco/laravel-vandar` will be documented in this file
 - Clarified safe logging documentation for `VandarResponse::toArray()`, `redactedBody()`, and redacted exception context.
 - Raised the minimum Laravel Pint dev-tool version and adjusted lowest-dependency CI quality gates.
 - Hardened the local and GitHub Actions quality gate around strict Composer validation, Pint, PHPStan/Larastan, PHPUnit, release audit, stable PHP matrix coverage, and lowest-dependency compatibility checks.
+- Corrected rate-limit retry handling so endpoint-level `allowRetry: false` always vetoes automatic retries, even when `VANDAR_RETRY_MONEY_MOVING_REQUESTS=true`; applications that relied on the global flag to replay protected endpoints now receive the original `429` response.
 
 ### Security
 
@@ -49,3 +50,4 @@ All notable changes to `zarbinco/laravel-vandar` will be documented in this file
 - Added URL query and sensitive path segment sanitization for package logs.
 - Improved redaction to mask standalone Iranian IBANs, card/PAN numbers, Iranian mobile numbers, and national-code-shaped values in text and nested redaction contexts without changing runtime API behavior.
 - Disabled automatic retries for money-moving endpoints.
+- Ensured endpoint-level retry vetoes cannot be overridden by global money-moving retry configuration.

@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace Zarbinco\LaravelVandar\Tests\Feature;
 
+use Closure;
 use Illuminate\Support\Facades\Http;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Zarbinco\LaravelVandar\DTO\VandarResponse;
 use Zarbinco\LaravelVandar\Facades\Vandar;
 use Zarbinco\LaravelVandar\Http\PendingVandarRequest;
 use Zarbinco\LaravelVandar\Http\VandarClient;
@@ -49,35 +52,47 @@ final class RateLimitHandlingTest extends TestCase
         Http::assertSentCount(1);
     }
 
-    public function test_money_moving_post_requests_do_not_retry_on_429_by_default(): void
-    {
-        config()->set('vandar.ipg.api_key', 'fake-ipg-api-key');
-        Http::fake([
-            'https://ipg.vandar.io/*' => Http::sequence()
-                ->push(['message' => 'Too many requests'], 429, ['Retry-After' => '0'])
-                ->push(['status' => 'OK'], 200),
-        ]);
-
-        $response = Vandar::ipg()->verify('fake-payment-token');
-
-        $this->assertTrue($response->tooManyRequests());
-        Http::assertSentCount(1);
-    }
-
-    public function test_money_moving_post_retry_requires_explicit_opt_in(): void
+    /**
+     * @param  Closure(): VandarResponse  $call
+     */
+    #[DataProvider('ipgRetryVetoCalls')]
+    public function test_endpoint_retry_veto_wins_over_global_money_moving_retry(Closure $call): void
     {
         config()->set('vandar.ipg.api_key', 'fake-ipg-api-key');
         config()->set('vandar.rate_limit.retry_money_moving_requests', true);
-        config()->set('vandar.rate_limit.max_retry_after_seconds', 0);
         Http::fake([
             'https://ipg.vandar.io/*' => Http::sequence()
-                ->push(['message' => 'Too many requests'], 429, ['Retry-After' => '1'])
-                ->push(['status' => 'OK'], 200),
+                ->push(['message' => 'Too many requests'], 429, ['Retry-After' => '0'])
+                ->push(['status' => 'OK', 'token' => 'second-response-token'], 200),
         ]);
 
-        $response = Vandar::ipg()->verify('fake-payment-token');
+        $response = $call();
+
+        $this->assertTrue($response->tooManyRequests());
+        $this->assertSame('Too many requests', $response->message());
+        Http::assertSentCount(1);
+    }
+
+    public function test_unsafe_request_retries_when_both_endpoint_and_global_config_allow_it(): void
+    {
+        config()->set('vandar.rate_limit.retry_money_moving_requests', true);
+        config()->set('vandar.rate_limit.max_retry_after_seconds', 0);
+        Http::fake([
+            'https://api.vandar.io/*' => Http::sequence()
+                ->push(['message' => 'Too many requests'], 429, ['Retry-After' => '1'])
+                ->push(['data' => ['ok' => true]], 200),
+        ]);
+
+        $response = $this->app->make(VandarClient::class)->post(
+            'api',
+            '/v2/manual-money-moving-request',
+            ['field' => 'value'],
+            auth: false,
+            allowRetry: true,
+        );
 
         $this->assertTrue($response->successful());
+        $this->assertSame(['ok' => true], $response->data());
         Http::assertSentCount(2);
     }
 
@@ -115,5 +130,17 @@ final class RateLimitHandlingTest extends TestCase
 
         $this->assertTrue($response->tooManyRequests());
         Http::assertSentCount(1);
+    }
+
+    /**
+     * @return array<string, array{Closure(): VandarResponse}>
+     */
+    public static function ipgRetryVetoCalls(): array
+    {
+        return [
+            'ipg send' => [static fn (): VandarResponse => Vandar::ipg()->send(['amount' => 100000])],
+            'ipg transaction' => [static fn (): VandarResponse => Vandar::ipg()->transaction('fake-payment-token')],
+            'ipg verify' => [static fn (): VandarResponse => Vandar::ipg()->verify('fake-payment-token')],
+        ];
     }
 }

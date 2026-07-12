@@ -40,7 +40,9 @@ Rate-limit handling is conservative. Safe methods may respect `Retry-After`, but
 VANDAR_RETRY_MONEY_MOVING_REQUESTS=false
 ```
 
-Only enable money-moving retries when your application has explicit idempotency, duplicate-prevention, reconciliation, and operational controls.
+Only enable money-moving retries when your application has explicit idempotency, duplicate-prevention, reconciliation, and operational controls. The global money-moving retry flag is not a force override: endpoints that explicitly pass `allowRetry: false` are never automatically replayed after `429`, even when `VANDAR_RETRY_MONEY_MOVING_REQUESTS=true`.
+
+This is a retry-safety correction. Projects that expected the global flag to replay protected endpoints now receive the original `429` response and should reconcile state before deciding whether any manual retry is safe.
 
 ### Endpoint support matrix
 

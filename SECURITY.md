@@ -39,7 +39,9 @@ This redaction is a defensive best-effort helper, not a complete application sec
 
 Payment, refund, settlement, queued settlement, batch settlement, Avand deposit, transaction-label writes, and suspicious-payment resolution can move money or change business state.
 
-The package does not automatically retry known unsafe money-moving requests. Applications must enforce authorization, idempotency, duplicate-prevention, audit logging, reconciliation, operational review, and least-privilege access.
+The package does not automatically retry known unsafe money-moving requests. Money-moving retries remain disabled by default, and enabling `VANDAR_RETRY_MONEY_MOVING_REQUESTS=true` does not override endpoint-level retry protection. An endpoint marked with `allowRetry: false` is never automatically replayed after a rate-limit response.
+
+Applications must enforce authorization, idempotency, duplicate-prevention, audit logging, reconciliation, operational review, and least-privilege access.
 
 ## Transport Security
 

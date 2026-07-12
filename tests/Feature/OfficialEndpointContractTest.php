@@ -103,7 +103,7 @@ final class OfficialEndpointContractTest extends TestCase
         $this->assertStringContainsString('SubscriptionResource::createWithdrawal()', $matrix);
         $this->assertStringContainsString('SubscriptionResource::createRefund()', $matrix);
         $this->assertStringContainsString('Subscription / direct debit', $matrix);
-        $this->assertStringContainsString('| Ravand | Official Ravand endpoint group | none | future module |', $matrix);
+        $this->assertStringContainsString('| Ravand | Ravand endpoint group | none | future module |', $matrix);
         $this->assertStringNotContainsString('official facts used here did not enumerate each customer-card endpoint', $matrix);
     }
 

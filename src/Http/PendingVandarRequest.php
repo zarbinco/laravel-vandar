@@ -307,12 +307,16 @@ final class PendingVandarRequest
 
     private function shouldRetryRateLimited(string $method, bool $allowRetry, VandarResponse $response): bool
     {
-        if (! $response->rateLimited() || ! $this->boolConfig('vandar.rate_limit.aware', true)) {
+        if (
+            ! $allowRetry
+            || ! $response->rateLimited()
+            || ! $this->boolConfig('vandar.rate_limit.aware', true)
+        ) {
             return false;
         }
 
         if ($this->isSafeMethod($method)) {
-            return $allowRetry && $this->boolConfig('vandar.rate_limit.retry_safe_methods', true);
+            return $this->boolConfig('vandar.rate_limit.retry_safe_methods', true);
         }
 
         return $this->boolConfig('vandar.rate_limit.retry_money_moving_requests', false);
