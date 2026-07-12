@@ -262,14 +262,41 @@ final class PublicApiCompatibilityTest extends TestCase
         $intersectionA = new ReflectionMethod($subject, 'intersectionA');
         $intersectionB = new ReflectionMethod($subject, 'intersectionB');
 
-        $this->assertSame('int|string', self::typeString($unionA->getParameters()[0]->getType()));
-        $this->assertSame('int|string', self::typeString($unionB->getParameters()[0]->getType()));
-        $this->assertSame('int|string', self::typeString($unionA->getReturnType()));
-        $this->assertSame('int|string', self::typeString($unionB->getReturnType()));
-        $this->assertSame('Countable&Iterator', self::typeString($intersectionA->getParameters()[0]->getType()));
-        $this->assertSame('Countable&Iterator', self::typeString($intersectionB->getParameters()[0]->getType()));
-        $this->assertSame('Countable&Iterator', self::typeString($intersectionA->getReturnType()));
-        $this->assertSame('Countable&Iterator', self::typeString($intersectionB->getReturnType()));
+        $unionAClass = $unionA->getDeclaringClass();
+        $unionBClass = $unionB->getDeclaringClass();
+        $intersectionAClass = $intersectionA->getDeclaringClass();
+        $intersectionBClass = $intersectionB->getDeclaringClass();
+
+        $this->assertSame('int|string', self::typeString($unionA->getParameters()[0]->getType(), $unionAClass));
+        $this->assertSame('int|string', self::typeString($unionB->getParameters()[0]->getType(), $unionBClass));
+        $this->assertSame('int|string', self::typeString($unionA->getReturnType(), $unionAClass));
+        $this->assertSame('int|string', self::typeString($unionB->getReturnType(), $unionBClass));
+        $this->assertSame('Countable&Iterator', self::typeString($intersectionA->getParameters()[0]->getType(), $intersectionAClass));
+        $this->assertSame('Countable&Iterator', self::typeString($intersectionB->getParameters()[0]->getType(), $intersectionBClass));
+        $this->assertSame('Countable&Iterator', self::typeString($intersectionA->getReturnType(), $intersectionAClass));
+        $this->assertSame('Countable&Iterator', self::typeString($intersectionB->getReturnType(), $intersectionBClass));
+    }
+
+    public function test_signature_formatter_canonicalizes_self_parent_and_static_types(): void
+    {
+        $selfAccept = new ReflectionMethod(SelfTypeFixture::class, 'accept');
+        $selfNullable = new ReflectionMethod(SelfTypeFixture::class, 'nullable');
+        $selfLateStatic = new ReflectionMethod(SelfTypeFixture::class, 'lateStatic');
+        $childParent = new ReflectionMethod(ChildTypeFixture::class, 'acceptParent');
+
+        $this->assertSame(
+            'accept(value:Zarbinco\\LaravelVandar\\Tests\\Feature\\SelfTypeFixture):Zarbinco\\LaravelVandar\\Tests\\Feature\\SelfTypeFixture',
+            self::methodSignature($selfAccept),
+        );
+        $this->assertSame(
+            'nullable(value:?Zarbinco\\LaravelVandar\\Tests\\Feature\\SelfTypeFixture):?Zarbinco\\LaravelVandar\\Tests\\Feature\\SelfTypeFixture',
+            self::methodSignature($selfNullable),
+        );
+        $this->assertSame('lateStatic():static', self::methodSignature($selfLateStatic));
+        $this->assertSame(
+            'acceptParent(value:Zarbinco\\LaravelVandar\\Tests\\Feature\\ParentTypeFixture):Zarbinco\\LaravelVandar\\Tests\\Feature\\ParentTypeFixture',
+            self::methodSignature($childParent),
+        );
     }
 
     public function test_signature_comparison_detects_reference_variadic_and_return_reference_changes(): void
@@ -501,7 +528,7 @@ final class PublicApiCompatibilityTest extends TestCase
             }
 
             $contracts[$property->getName()] = [
-                'type' => self::typeString($property->getType()),
+                'type' => self::typeString($property->getType(), $property->getDeclaringClass()),
                 'visibility' => self::propertyVisibility($property),
                 'readonly' => $property->isReadOnly(),
             ];
@@ -538,8 +565,9 @@ final class PublicApiCompatibilityTest extends TestCase
 
     private static function methodSignature(ReflectionMethod $method): string
     {
+        $declaringClass = $method->getDeclaringClass();
         $parameters = array_map(
-            static fn (ReflectionParameter $parameter): string => self::parameterSignature($parameter),
+            static fn (ReflectionParameter $parameter): string => self::parameterSignature($parameter, $declaringClass),
             $method->getParameters(),
         );
 
@@ -547,42 +575,38 @@ final class PublicApiCompatibilityTest extends TestCase
             .($method->returnsReference() ? '&' : '')
             .$method->getName()
             .'('.implode(', ', $parameters).'):'
-            .self::typeString($method->getReturnType());
+            .self::typeString($method->getReturnType(), $declaringClass);
     }
 
-    private static function parameterSignature(ReflectionParameter $parameter): string
+    /**
+     * @param  ReflectionClass<object>  $declaringClass
+     */
+    private static function parameterSignature(ReflectionParameter $parameter, ReflectionClass $declaringClass): string
     {
         return ($parameter->isPassedByReference() ? '&' : '')
             .($parameter->isVariadic() ? '...' : '')
             .$parameter->getName()
             .':'
-            .self::typeString($parameter->getType())
+            .self::typeString($parameter->getType(), $declaringClass)
             .self::defaultSignature($parameter);
     }
 
-    private static function typeString(?ReflectionType $type): string
+    /**
+     * @param  ReflectionClass<object>  $declaringClass
+     */
+    private static function typeString(?ReflectionType $type, ReflectionClass $declaringClass): string
     {
         if ($type === null) {
             return 'none';
         }
 
         if ($type instanceof ReflectionNamedType) {
-            $name = $type->getName();
-
-            if (
-                $type->allowsNull()
-                && $name !== 'mixed'
-                && $name !== 'null'
-            ) {
-                return '?'.$name;
-            }
-
-            return $name;
+            return self::namedTypeString($type, $declaringClass);
         }
 
         if ($type instanceof ReflectionUnionType) {
             $types = array_map(
-                static fn (ReflectionType $member): string => self::typeString($member),
+                static fn (ReflectionType $member): string => self::typeString($member, $declaringClass),
                 $type->getTypes(),
             );
 
@@ -607,7 +631,7 @@ final class PublicApiCompatibilityTest extends TestCase
 
         if ($type instanceof ReflectionIntersectionType) {
             $types = array_map(
-                static fn (ReflectionType $member): string => self::typeString($member),
+                static fn (ReflectionType $member): string => self::typeString($member, $declaringClass),
                 $type->getTypes(),
             );
 
@@ -617,6 +641,36 @@ final class PublicApiCompatibilityTest extends TestCase
         }
 
         throw new LogicException('Unsupported reflection type: '.$type::class);
+    }
+
+    /**
+     * @param  ReflectionClass<object>  $declaringClass
+     */
+    private static function namedTypeString(ReflectionNamedType $type, ReflectionClass $declaringClass): string
+    {
+        $name = $type->getName();
+
+        if ($name === 'self') {
+            $name = $declaringClass->getName();
+        }
+
+        if ($name === 'parent') {
+            $parent = $declaringClass->getParentClass();
+
+            if ($parent !== false) {
+                $name = $parent->getName();
+            }
+        }
+
+        if (
+            $type->allowsNull()
+            && $name !== 'mixed'
+            && $name !== 'null'
+        ) {
+            return '?'.$name;
+        }
+
+        return $name;
     }
 
     private static function defaultSignature(ReflectionParameter $parameter): string
@@ -728,5 +782,33 @@ final class PublicApiCompatibilityTest extends TestCase
 
         /** @var array<class-string, InheritanceContract> $manifest */
         return $manifest;
+    }
+}
+
+final class SelfTypeFixture
+{
+    public function accept(self $value): self
+    {
+        return $value;
+    }
+
+    public function nullable(?self $value): ?self
+    {
+        return $value;
+    }
+
+    public function lateStatic(): static
+    {
+        return $this;
+    }
+}
+
+class ParentTypeFixture {}
+
+final class ChildTypeFixture extends ParentTypeFixture
+{
+    public function acceptParent(parent $value): parent
+    {
+        return $value;
     }
 }
