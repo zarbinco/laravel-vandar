@@ -1,10 +1,13 @@
-# Laravel Vandar Documentation
+# Laravel Vandar SDK Documentation
 
-[English](README.md) | [فارسی](../fa/README.md)
+[Repository README](../../README.md) | [فارسی](../fa/README.md)
 
-`zarbinco/laravel-vandar` is an unofficial Laravel SDK/client for Vandar APIs. It helps Laravel applications send requests to Vandar, receive structured responses, manage tokens, redact package logs, and test integrations offline.
+`zarbinco/laravel-vandar` is a structured Laravel SDK for Vandar APIs, developed and maintained by **Zarbin Information Technology Development Company**.
 
-The package is not a complete payment workflow. Your application remains responsible for payment records, callback verification, invoice/order updates, wallet updates, reconciliation, idempotency, authorization, and logging policy.
+- Company website: https://zarbinco.com
+- Repository: https://github.com/zarbinco/laravel-vandar
+
+The SDK helps Laravel applications send Vandar API requests, receive structured responses, manage access and refresh tokens, redact package logs, and test integrations offline. It remains SDK-first: application payment records, callback decisions, wallet ledgers, reconciliation, authorization, business-level idempotency, and logging policy belong to the consuming application.
 
 ## Start Here
 
@@ -34,3 +37,15 @@ The package is not a complete payment workflow. Your application remains respons
 ## Package Boundary
 
 This package sends Vandar API requests and returns Vandar responses. It does not create Laravel routes, controllers, migrations, models, payment tables, wallet ledgers, reconciliation jobs, or final paid-state decisions.
+
+## Developed and maintained by
+
+**Zarbin Information Technology Development Company**
+
+- Website: https://zarbinco.com
+- GitHub: https://github.com/zarbinco
+- Package repository: https://github.com/zarbinco/laravel-vandar
+
+## Trademark clarification
+
+Vandar and its related trademarks belong to their respective legal owners. Their use in this repository is solely to identify the APIs and services supported by this SDK.

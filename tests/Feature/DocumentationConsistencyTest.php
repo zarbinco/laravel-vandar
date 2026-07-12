@@ -22,27 +22,88 @@ final class DocumentationConsistencyTest extends TestCase
         'roadmap.md',
     ];
 
-    public function test_root_readme_is_short_english_landing_page_with_language_links(): void
+    public function test_english_root_readme_contains_professional_bilingual_landing_content(): void
     {
         $readme = $this->readProjectFile('README.md');
 
-        $this->assertStringContainsString('Laravel Vandar', $readme);
-        $this->assertStringContainsString('[English Document](docs/en/README.md) | [Persian Document](docs/fa/README.md)', $readme);
-        $this->assertStringContainsString('unofficial Laravel package', $readme);
-        $this->assertStringContainsString('This package is unofficial and is not affiliated with Vandar.', $readme);
-        $this->assertStringContainsString('payment workflow, verification, invoices, wallets, and reconciliation remain the responsibility of the application', $readme);
-        $this->assertDoesNotMatchRegularExpression('/[\x{0600}-\x{06FF}]/u', $readme);
-        $this->assertDoesNotMatchRegularExpression('/^##\s/m', $readme);
-        $this->assertStringNotContainsString('## Features', $readme);
-        $this->assertStringNotContainsString('## Installation', $readme);
-        $this->assertStringNotContainsString('## Configuration', $readme);
-        $this->assertStringNotContainsString('VANDAR_', $readme);
-        $this->assertStringNotContainsString('endpoint-support.md', $readme);
-        $this->assertStringNotContainsString('```php', $readme);
+        foreach ([
+            'English | [فارسی](README.fa.md)',
+            '# Laravel Vandar SDK',
+            'A structured, secure, and Laravel-native integration with Vandar APIs.',
+            'Zarbin Information Technology Development Company',
+            'https://zarbinco.com',
+            'https://github.com/zarbinco/laravel-vandar',
+            'composer require zarbinco/laravel-vandar',
+            'README.fa.md',
+            '## Core capabilities',
+            '## Value proposition',
+            '## Architecture',
+            '## Project status',
+            '## Developed and maintained by',
+            '## Cooperation with Vandar',
+            'Sensitive-data redaction for package logs and exception context.',
+            'Offline fakes, Laravel HTTP testing fakes, and request assertions.',
+            'Secure access-token and refresh-token management',
+            'structured API exception handling',
+        ] as $expected) {
+            $this->assertStringContainsString($expected, $readme);
+        }
+
+        $this->assertUnsupportedPublicPositioningAbsent($readme);
+    }
+
+    public function test_persian_root_readme_contains_professional_bilingual_landing_content(): void
+    {
+        $readme = $this->readProjectFile('README.fa.md');
+
+        foreach ([
+            '[English](README.md) | فارسی',
+            '# Laravel Vandar SDK',
+            'یکپارچه‌سازی ساختاریافته، امن و سازگار با معماری Laravel برای APIهای وندار',
+            'شرکت توسعه فناوری اطلاعات زربین',
+            'https://zarbinco.com',
+            'https://github.com/zarbinco/laravel-vandar',
+            'composer require zarbinco/laravel-vandar',
+            'README.md',
+            '## قابلیت‌های اصلی',
+            '## ارزش پیشنهادی',
+            '## معماری',
+            '## وضعیت پروژه',
+            '## توسعه‌دهنده و نگهدارنده',
+            '## چشم‌انداز همکاری با وندار',
+            'مدیریت امن Access Token و Refresh Token',
+            'redaction اطلاعات حساس',
+            'fakeهای آفلاین',
+            'exceptionهای API',
+        ] as $expected) {
+            $this->assertStringContainsString($expected, $readme);
+        }
+
+        $this->assertUnsupportedPublicPositioningAbsent($readme);
+        $this->assertPersianUnsupportedApprovalClaimsAbsent($readme);
+    }
+
+    public function test_language_selectors_match_the_bilingual_documentation_structure(): void
+    {
+        $rootEnglish = $this->readProjectFile('README.md');
+        $rootPersian = $this->readProjectFile('README.fa.md');
+        $docsEnglish = $this->readProjectFile('docs/en/README.md');
+        $docsPersian = $this->readProjectFile('docs/fa/README.md');
+
+        $this->assertStringContainsString('English | [فارسی](README.fa.md)', $rootEnglish);
+        $this->assertStringContainsString('[English](README.md) | فارسی', $rootPersian);
+        $this->assertStringContainsString('[Repository README](../../README.md) | [فارسی](../fa/README.md)', $docsEnglish);
+        $this->assertStringContainsString('[README فارسی مخزن](../../README.fa.md) | [English](../en/README.md)', $docsPersian);
+
+        foreach ($this->docFiles as $file) {
+            $this->assertStringContainsString($file, $docsEnglish);
+            $this->assertStringContainsString($file, $docsPersian);
+        }
     }
 
     public function test_bilingual_documentation_files_exist(): void
     {
+        $this->assertFileExists($this->projectPath('README.fa.md'));
         $this->assertFileExists($this->projectPath('docs/en/README.md'));
         $this->assertFileExists($this->projectPath('docs/fa/README.md'));
 
@@ -64,9 +125,10 @@ final class DocumentationConsistencyTest extends TestCase
         }
     }
 
-    public function test_english_docs_keep_safety_and_boundary_guidance(): void
+    public function test_english_docs_keep_security_reliability_and_boundary_guidance(): void
     {
         $docs = implode("\n", [
+            $this->readProjectFile('README.md'),
             $this->readProjectFile('docs/en/README.md'),
             $this->readProjectFile('docs/en/usage.md'),
             $this->readProjectFile('docs/en/security.md'),
@@ -74,25 +136,33 @@ final class DocumentationConsistencyTest extends TestCase
             $this->readProjectFile('docs/en/laravel-payment-integration.md'),
         ]);
 
-        $this->assertStringContainsString('defensive best effort', $docs);
-        $this->assertStringContainsString('Do not log raw sensitive API responses directly in production', $docs);
-        $this->assertStringContainsString('VANDAR_AUTO_REFRESH=false', $docs);
-        $this->assertStringContainsString('Auto-refresh does not retry every failed API request', $docs);
-        $this->assertStringContainsString('scheduled `vandar:refresh-token` command', $docs);
-        $this->assertStringContainsString('VANDAR_ACCESS_TOKEN_EXPIRES_AT', $docs);
-        $this->assertStringContainsString('VANDAR_PERSIST_CONFIG_FALLBACK_TO_CACHE=false', $docs);
-        $this->assertStringContainsString('VANDAR_IBAN_DELETE_ENDPOINT_STYLE=path', $docs);
-        $this->assertStringContainsString('VANDAR_IBAN_DELETE_ENDPOINT_STYLE=documented', $docs);
-        $this->assertStringContainsString('must be manually verified against the real Vandar API before production use', $docs);
-        $this->assertStringContainsString('verifyCallback()', $docs);
-        $this->assertStringContainsString('redactedBody()', $docs);
-        $this->assertStringContainsString('The package is not a complete payment workflow', $docs);
-        $this->assertStringContainsString('It does not create payment tables', $docs);
+        foreach ([
+            'A structured, secure, and Laravel-native integration with Vandar APIs.',
+            'Sensitive-data redaction for package logs and exception context.',
+            'Offline fakes, Laravel HTTP testing fakes, and request assertions.',
+            'Secure access-token and refresh-token management',
+            'structured API exception handling',
+            'money-moving requests are not retried by default',
+            'financial ledger',
+            'reconciliation',
+            'payment state',
+            'business-level idempotency',
+            'final paid-state decisions',
+            'verifyCallback()',
+            'redactedBody()',
+            'VANDAR_AUTO_REFRESH=false',
+            'VANDAR_PERSIST_CONFIG_FALLBACK_TO_CACHE=false',
+            'VANDAR_IBAN_DELETE_ENDPOINT_STYLE=path',
+            'VANDAR_IBAN_DELETE_ENDPOINT_STYLE=documented',
+        ] as $expected) {
+            $this->assertStringContainsString($expected, $docs);
+        }
     }
 
-    public function test_persian_docs_keep_safety_and_boundary_guidance(): void
+    public function test_persian_docs_keep_security_reliability_and_boundary_guidance(): void
     {
         $docs = implode("\n", [
+            $this->readProjectFile('README.fa.md'),
             $this->readProjectFile('docs/fa/README.md'),
             $this->readProjectFile('docs/fa/usage.md'),
             $this->readProjectFile('docs/fa/security.md'),
@@ -100,19 +170,28 @@ final class DocumentationConsistencyTest extends TestCase
             $this->readProjectFile('docs/fa/laravel-payment-integration.md'),
         ]);
 
-        $this->assertStringContainsString('این پکیج فقط client/SDK است', $docs);
-        $this->assertStringContainsString('defensive best effort', $docs);
-        $this->assertStringContainsString('response خام و حساس API را در production مستقیم لاگ نکنید', $docs);
-        $this->assertStringContainsString('VANDAR_AUTO_REFRESH=false', $docs);
-        $this->assertStringContainsString('auto-refresh هر API request ناموفق را دوباره retry نمی‌کند', $docs);
-        $this->assertStringContainsString('vandar:refresh-token', $docs);
-        $this->assertStringContainsString('VANDAR_ACCESS_TOKEN_EXPIRES_AT', $docs);
-        $this->assertStringContainsString('VANDAR_PERSIST_CONFIG_FALLBACK_TO_CACHE=false', $docs);
-        $this->assertStringContainsString('VANDAR_IBAN_DELETE_ENDPOINT_STYLE=path', $docs);
-        $this->assertStringContainsString('VANDAR_IBAN_DELETE_ENDPOINT_STYLE=documented', $docs);
-        $this->assertStringContainsString('قبل از production حتما با API واقعی Vandar تست کنید', $docs);
-        $this->assertStringContainsString('verifyCallback()', $docs);
-        $this->assertStringContainsString('redactedBody()', $docs);
+        foreach ([
+            'یکپارچه‌سازی ساختاریافته، امن و سازگار با معماری Laravel برای APIهای وندار',
+            'مدیریت امن Access Token و Refresh Token',
+            'redaction اطلاعات حساس',
+            'fakeهای آفلاین',
+            'exceptionهای API',
+            'retry خودکار نمی‌شوند',
+            'جدول پرداخت',
+            'ledger کیف پول',
+            'reconciliation',
+            'وضعیت پرداخت',
+            'تصمیم نهایی paid-state',
+            'idempotency در سطح کسب‌وکار',
+            'verifyCallback()',
+            'redactedBody()',
+            'VANDAR_AUTO_REFRESH=false',
+            'VANDAR_PERSIST_CONFIG_FALLBACK_TO_CACHE=false',
+            'VANDAR_IBAN_DELETE_ENDPOINT_STYLE=path',
+            'VANDAR_IBAN_DELETE_ENDPOINT_STYLE=documented',
+        ] as $expected) {
+            $this->assertStringContainsString($expected, $docs);
+        }
     }
 
     public function test_endpoint_support_keeps_ravand_as_future_work_in_both_languages(): void
@@ -120,25 +199,13 @@ final class DocumentationConsistencyTest extends TestCase
         $english = $this->readProjectFile('docs/en/endpoint-support.md');
         $persian = $this->readProjectFile('docs/fa/endpoint-support.md');
 
-        $this->assertStringContainsString('| Ravand | Official Ravand endpoint group | none | future module |', $english);
+        $this->assertStringContainsString('| Ravand | Ravand endpoint group | none | future module |', $english);
         $this->assertStringContainsString('Customer cards are supported.', $english);
         $this->assertStringContainsString('Subscription / Direct Debit endpoints are supported', $english);
         $this->assertStringContainsString('Ravand فعلا future module است', $persian);
-        $this->assertStringContainsString('| Ravand | Official Ravand endpoint group | none | future module |', $persian);
-    }
-
-    public function test_language_indexes_link_to_each_other_and_main_pages(): void
-    {
-        $english = $this->readProjectFile('docs/en/README.md');
-        $persian = $this->readProjectFile('docs/fa/README.md');
-
-        $this->assertStringContainsString('[English](README.md) | [فارسی](../fa/README.md)', $english);
-        $this->assertStringContainsString('[فارسی](README.md) | [English](../en/README.md)', $persian);
-
-        foreach ($this->docFiles as $file) {
-            $this->assertStringContainsString($file, $english);
-            $this->assertStringContainsString($file, $persian);
-        }
+        $this->assertStringContainsString('| Ravand | Ravand endpoint group | none | future module |', $persian);
+        $this->assertStringNotContainsString('Official Ravand endpoint group', $english);
+        $this->assertStringNotContainsString('Official Ravand endpoint group', $persian);
     }
 
     public function test_language_switches_are_clickable_markdown_links(): void
@@ -151,6 +218,79 @@ final class DocumentationConsistencyTest extends TestCase
             $this->assertStringContainsString("[فارسی]({$file}) | [English](../en/{$file})", $persian);
             $this->assertStringNotContainsString("English: {$file}", $english);
             $this->assertStringNotContainsString("فارسی: {$file}", $persian);
+        }
+    }
+
+    public function test_composer_metadata_matches_zarbin_branding_and_release_tooling(): void
+    {
+        $composer = $this->composerJson();
+
+        $this->assertSame('zarbinco/laravel-vandar', $composer['name'] ?? null);
+        $this->assertSame(
+            'A structured Laravel SDK for integrating with Vandar APIs, developed and maintained by Zarbin Information Technology Development Company.',
+            $composer['description'] ?? null,
+        );
+        $this->assertSame('https://zarbinco.com', $composer['homepage'] ?? null);
+        $this->assertSame('https://github.com/zarbinco/laravel-vandar/issues', $composer['support']['issues'] ?? null);
+        $this->assertSame('https://github.com/zarbinco/laravel-vandar#readme', $composer['support']['docs'] ?? null);
+        $this->assertSame('https://github.com/zarbinco/laravel-vandar', $composer['support']['source'] ?? null);
+        $this->assertSame('Zarbin Information Technology Development Company', $composer['authors'][0]['name'] ?? null);
+        $this->assertSame('https://zarbinco.com', $composer['authors'][0]['homepage'] ?? null);
+        $this->assertSame('php scripts/audit-release.php', $composer['scripts']['audit:release'] ?? null);
+        $this->assertFileExists($this->projectPath('scripts/audit-release.php'));
+
+        $metadata = json_encode($composer, JSON_THROW_ON_ERROR);
+
+        $this->assertStringNotContainsString('unofficial', strtolower($metadata));
+        $this->assertUnsupportedPublicPositioningAbsent($metadata);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function composerJson(): array
+    {
+        $composer = json_decode($this->readProjectFile('composer.json'), true, 512, JSON_THROW_ON_ERROR);
+
+        $this->assertIsArray($composer);
+
+        return $composer;
+    }
+
+    private function assertUnsupportedPublicPositioningAbsent(string $text): void
+    {
+        $normalized = strtolower($text);
+
+        foreach ([
+            'unofficial laravel package',
+            'unofficial vandar sdk',
+            'this package is unofficial',
+            'community unofficial package',
+            'not affiliated with vandar',
+            'official vandar sdk',
+            'official laravel sdk of vandar',
+            'approved by vandar',
+            'certified by vandar',
+            'maintained by vandar',
+            'endorsed by vandar',
+        ] as $forbidden) {
+            $this->assertStringNotContainsString($forbidden, $normalized);
+        }
+    }
+
+    private function assertPersianUnsupportedApprovalClaimsAbsent(string $text): void
+    {
+        foreach ([
+            'SDK رسمی وندار',
+            'پکیج رسمی وندار',
+            'تأیید شده توسط وندار',
+            'تایید شده توسط وندار',
+            'مورد تأیید وندار',
+            'مورد تایید وندار',
+            'نگهداری‌شده توسط وندار',
+            'نگهداری شده توسط وندار',
+        ] as $forbidden) {
+            $this->assertStringNotContainsString($forbidden, $text);
         }
     }
 

@@ -2,15 +2,15 @@
 
 [English](endpoint-support.md) | [فارسی](../fa/endpoint-support.md)
 
-This package is unofficial and is not affiliated with Vandar. This matrix records the currently implemented package surface against the official endpoint facts used for this audit. It is intentionally conservative: unsupported endpoints are not advertised as supported.
+This matrix records the currently implemented package surface against the Vandar endpoint information used for this audit. It is intentionally conservative: unsupported endpoints are not advertised as supported.
 
 Statuses:
 
 - `supported`: implemented by a named package resource/method.
-- `partially supported`: part of the endpoint group is implemented, but not every official endpoint in that group is available.
+- `partially supported`: part of the endpoint group is implemented, but not every endpoint in that group is available.
 - `not implemented`: no named package resource/method is available.
 - `future module`: intentionally left for a separate package module.
-- `docs ambiguity`: official documentation is ambiguous or differs from the package's current endpoint contract.
+- `docs ambiguity`: Vandar documentation is ambiguous or differs from the package's current endpoint contract.
 
 Current notes:
 
@@ -21,7 +21,7 @@ Current notes:
 - Customer IBAN delete path ambiguity remains documented in the matrix below. The package defaults to the existing `/ibans/:iban` path style and offers an opt-in documented style.
 - Endpoint support means the SDK/client method exists. It does not mean this package provides payment, invoice, wallet, order, reconciliation, or logging workflows.
 
-| Service area | Official endpoint / method | Package resource / method | Status | Notes |
+| Service area | Vandar endpoint / method | Package resource / method | Status | Notes |
 | --- | --- | --- | --- | --- |
 | Business | `GET /v2/business/:business` | `BusinessResource::info()` | supported | Uses main `https://api.vandar.io` base URL. |
 | Business | `GET /v2/business/:business/iam` | `BusinessResource::users()` | supported |  |
@@ -49,7 +49,7 @@ Current notes:
 | Customers | `PUT /v2/business/:business/customers/:customer` | `CustomerResource::update()` / `updateIndividual()` / `updateLegal()` | supported |  |
 | Customers | `DELETE /v2/business/:business/customers/:customer` | `CustomerResource::delete()` | supported |  |
 | Customers | `GET /v2/business/:business/customers/:customer` | `CustomerResource::find()` / `show()` | supported |  |
-| Customer fields | `GET /v2/business/:business/customers/fields` | `CustomerFieldResource::list()` | supported | Official docs may include a typo like `/v2/business/business/customers/fields`; package uses the business segment form. |
+| Customer fields | `GET /v2/business/:business/customers/fields` | `CustomerFieldResource::list()` | supported | Vandar docs may include a typo like `/v2/business/business/customers/fields`; package uses the business segment form. |
 | Customer fields | `POST /v2/business/:business/customers/fields` | `CustomerFieldResource::create()` | supported |  |
 | Customer fields | `PUT /v2/business/:business/customers/fields/:field_id` | `CustomerFieldResource::update()` | supported |  |
 | Customer fields | `DELETE /v2/business/:business/customers/fields/:field_id` | `CustomerFieldResource::delete()` | supported |  |
@@ -59,7 +59,7 @@ Current notes:
 | Customer wallet | `POST /v2/business/:business/customers/:customer/wallet/deposit` | `CustomerResource::walletDeposit()` | supported | Unsafe request is not retried automatically unless explicit rate-limit opt-in is enabled. Application wallet/ledger updates remain app-owned. |
 | Customer wallet | `POST /v2/business/:business/customers/:customer/wallet/withdraw` | `CustomerResource::walletWithdraw()` | supported | Unsafe request is not retried automatically unless explicit rate-limit opt-in is enabled. Application wallet/ledger updates remain app-owned. |
 | Customer transactions | `POST /v2/business/:business/customers/:customer/transactions` | `CustomerResource::transactions()` | supported |  |
-| Customer authentication | `POST /v3/business/:business/customers/:customer/authentication/kyc` | `CustomerResource::authenticationKyc()` | supported | Customer authentication requires activation from Vandar support according to the official docs. |
+| Customer authentication | `POST /v3/business/:business/customers/:customer/authentication/kyc` | `CustomerResource::authenticationKyc()` | supported | Customer authentication requires activation from Vandar support according to Vandar documentation. |
 | Customer authentication | `POST /v3/business/:business/customers/:customer/authentication/shahkar` | `CustomerResource::authenticationShahkar()` | supported | Customer-specific authentication endpoints are separate from the generic inquiry endpoints below. |
 | Customer cash-in code | `GET /v3/business/:business/customers/:customer/cash-in-code` | `CustomerResource::cashInCode()` | supported | Customer cash-in-code is customer-scoped and different from business-level `AvandResource::code()` / `cashInCode()`. |
 | Customer cash-in code | `DELETE /v3/business/:business/customers/:customer/cash-in-code/destroy` | `CustomerResource::deleteCashInCode()` | supported | Unsafe request is not retried automatically. |
@@ -118,4 +118,4 @@ Current notes:
 | Subscription / direct debit | `POST /v3/business/:business/subscription/refunds` | `SubscriptionResource::createRefund()` / `storeRefund()` | supported | Side-effect request is not retried automatically by default. |
 | Subscription / direct debit | `GET /v3/business/:business/subscription/refunds/:refund_id` | `SubscriptionResource::findRefund()` / `showRefund()` / `refund()` | supported |  |
 | Subscription / direct debit | `GET /v3/business/:business/subscription/refunds` | `SubscriptionResource::listRefunds()` / `refunds()` | supported |  |
-| Ravand | Official Ravand endpoint group | none | future module | Ravand has many endpoints and is intentionally left for a separate module. |
+| Ravand | Ravand endpoint group | none | future module | Ravand has many endpoints and is intentionally left for a separate module. |

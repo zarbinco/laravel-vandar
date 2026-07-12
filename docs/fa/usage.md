@@ -2,7 +2,7 @@
 
 [فارسی](usage.md) | [English](../en/usage.md)
 
-این پکیج غیررسمی است و وابستگی رسمی به Vandar ندارد. مثال‌ها از مقدارهای fake استفاده می‌کنند و نباید با credential واقعی جایگزین شوند مگر داخل اپلیکیشن خودتان.
+Laravel Vandar SDK توسط شرکت توسعه فناوری اطلاعات زربین طراحی، توسعه و نگهداری می‌شود. مثال‌ها از مقدارهای fake استفاده می‌کنند و نباید با credential واقعی جایگزین شوند مگر داخل اپلیکیشن خودتان.
 
 `zarbinco/laravel-vandar` برای این ساخته شده که اپلیکیشن Laravel بتواند با APIهای Vandar صحبت کند. پکیج request می‌سازد، response برمی‌گرداند، tokenها را مدیریت می‌کند، package logها را redact می‌کند و fakeهای تستی می‌دهد. اما workflow پرداخت، ثبت invoice/order، کیف پول، ledger، callback handler، reconciliation و سیاست لاگ همچنان متعلق به اپلیکیشن شماست.
 

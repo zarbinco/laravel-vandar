@@ -1,6 +1,9 @@
 # Security Policy
 
-This package is unofficial and is not affiliated with Vandar.
+Laravel Vandar SDK is developed and maintained by Zarbin Information Technology Development Company.
+
+- Company website: https://zarbinco.com
+- Repository: https://github.com/zarbinco/laravel-vandar
 
 ## Reporting Vulnerabilities
 

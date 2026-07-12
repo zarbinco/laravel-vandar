@@ -2,7 +2,7 @@
 
 [فارسی](endpoint-support.md) | [English](../en/endpoint-support.md)
 
-این پکیج غیررسمی است و وابستگی رسمی به Vandar ندارد. این صفحه نشان می‌دهد سطح فعلی پکیج در برابر endpointهای شناخته‌شده چیست. معنی «supported» این است که method یا resource متناظر در SDK وجود دارد؛ به معنی ساخت workflow پرداخت، invoice، کیف پول، reconciliation یا logging policy در اپلیکیشن شما نیست.
+این صفحه نشان می‌دهد سطح فعلی پکیج در برابر endpointهای شناخته‌شده‌ی وندار چیست. معنی «supported» این است که method یا resource متناظر در SDK وجود دارد؛ به معنی ساخت workflow پرداخت، invoice، کیف پول، reconciliation یا logging policy در اپلیکیشن شما نیست.
 
 ## وضعیت‌ها
 
@@ -10,7 +10,7 @@
 - `partially supported`: بخشی از آن گروه endpoint پیاده‌سازی شده است.
 - `not implemented`: method مشخصی در پکیج ندارد.
 - `future module`: عمدا برای ماژول جداگانه یا کار آینده نگه داشته شده است.
-- `docs ambiguity`: مستندات رسمی یا شکل endpoint ابهام دارد.
+- `docs ambiguity`: مستندات وندار یا شکل endpoint ابهام دارد.
 
 ## نکات فعلی
 
@@ -20,7 +20,7 @@
 - Ravand فعلا future module است و به‌عنوان قابلیت موجود معرفی نمی‌شود.
 - ابهام مسیر delete برای Customer IBAN در جدول آمده است. رفتار پیش‌فرض پکیج همان `/ibans/:iban` است و حالت documented اختیاری است.
 
-| بخش | endpoint یا method | method پکیج | وضعیت | توضیح |
+| بخش | endpoint یا method وندار | method پکیج | وضعیت | توضیح |
 | --- | --- | --- | --- | --- |
 | Business | `GET /v2/business/:business` | `BusinessResource::info()` | supported | از base URL اصلی استفاده می‌کند. |
 | Business | `GET /v2/business/:business/iam` | `BusinessResource::users()` | supported |  |
@@ -79,4 +79,4 @@
 | Subscription / direct debit | `POST /v3/business/:business/subscription/withdrawal/store` | `SubscriptionResource::createWithdrawal()` | supported | request مالی است و خودکار retry نمی‌شود. |
 | Subscription / direct debit | `GET /v3/business/:business/subscription/withdrawal/:withdrawal_id` | `SubscriptionResource::findWithdrawal()` | supported |  |
 | Subscription / direct debit | `POST /v3/business/:business/subscription/refunds` | `SubscriptionResource::createRefund()` | supported | side-effect request است و خودکار retry نمی‌شود. |
-| Ravand | Official Ravand endpoint group | none | future module | Ravand فعلا پیاده‌سازی نشده و به‌عنوان قابلیت موجود معرفی نمی‌شود. |
+| Ravand | Ravand endpoint group | none | future module | Ravand فعلا پیاده‌سازی نشده و به‌عنوان قابلیت موجود معرفی نمی‌شود. |

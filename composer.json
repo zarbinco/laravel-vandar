@@ -1,9 +1,9 @@
 {
     "name": "zarbinco/laravel-vandar",
-    "description": "An unofficial Laravel SDK/client for Vandar payment, IPG, settlement, and direct debit APIs.",
+    "description": "A structured Laravel SDK for integrating with Vandar APIs, developed and maintained by Zarbin Information Technology Development Company.",
     "type": "library",
     "license": "MIT",
-    "homepage": "https://github.com/zarbinco/laravel-vandar",
+    "homepage": "https://zarbinco.com",
     "keywords": [
         "laravel",
         "vandar",
@@ -21,11 +21,13 @@
     ],
     "support": {
         "issues": "https://github.com/zarbinco/laravel-vandar/issues",
+        "docs": "https://github.com/zarbinco/laravel-vandar#readme",
         "source": "https://github.com/zarbinco/laravel-vandar"
     },
     "authors": [
         {
-            "name": "Zarbinco"
+            "name": "Zarbin Information Technology Development Company",
+            "homepage": "https://zarbinco.com"
         }
     ],
     "require": {

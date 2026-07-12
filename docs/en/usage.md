@@ -2,7 +2,7 @@
 
 [English](usage.md) | [فارسی](../fa/usage.md)
 
-This package is unofficial and is not affiliated with Vandar. Examples use fake placeholder values only.
+Laravel Vandar SDK is developed and maintained by Zarbin Information Technology Development Company. Examples use fake placeholder values only.
 
 The package is pre-1.0. Review `CHANGELOG.md`, `UPGRADE.md`, and the endpoint support matrix before upgrading early releases.
 

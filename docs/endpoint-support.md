@@ -16,6 +16,6 @@ Compatibility summary:
 - `SubscriptionResource::createRefund()`
 - Subscription / direct debit endpoints are supported through the SDK/client methods documented in the English and Persian matrices.
 
-| Service area | Official endpoint / method | Package resource / method | Status | Notes |
+| Service area | Vandar endpoint / method | Package resource / method | Status | Notes |
 | --- | --- | --- | --- | --- |
-| Ravand | Official Ravand endpoint group | none | future module | Ravand remains future work. |
+| Ravand | Ravand endpoint group | none | future module | Ravand remains future work. |

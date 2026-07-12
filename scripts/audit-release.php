@@ -20,8 +20,12 @@ $warn = static function (string $message) use (&$warnings): void {
 };
 
 $path = static fn (string $path): string => $root.DIRECTORY_SEPARATOR.str_replace('/', DIRECTORY_SEPARATOR, $path);
+$fileContains = static function (string $file, string $needle) use ($path): bool {
+    return is_file($path($file)) && str_contains((string) file_get_contents($path($file)), $needle);
+};
 
 $composerPath = $path('composer.json');
+$composer = null;
 if (! is_file($composerPath)) {
     $fail('composer.json exists');
 } else {
@@ -36,10 +40,66 @@ if (! is_file($composerPath)) {
     }
 }
 
+if (is_array($composer)) {
+    $expectedComposerValues = [
+        'composer.json description identifies Zarbin-maintained SDK' => [
+            $composer['description'] ?? null,
+            'A structured Laravel SDK for integrating with Vandar APIs, developed and maintained by Zarbin Information Technology Development Company.',
+        ],
+        'composer.json homepage is Zarbin website' => [
+            $composer['homepage'] ?? null,
+            'https://zarbinco.com',
+        ],
+        'composer.json support issues points to repository issues' => [
+            $composer['support']['issues'] ?? null,
+            'https://github.com/zarbinco/laravel-vandar/issues',
+        ],
+        'composer.json support docs points to repository README' => [
+            $composer['support']['docs'] ?? null,
+            'https://github.com/zarbinco/laravel-vandar#readme',
+        ],
+        'composer.json support source points to repository' => [
+            $composer['support']['source'] ?? null,
+            'https://github.com/zarbinco/laravel-vandar',
+        ],
+        'composer.json author identifies Zarbin company' => [
+            $composer['authors'][0]['name'] ?? null,
+            'Zarbin Information Technology Development Company',
+        ],
+        'composer.json author homepage is Zarbin website' => [
+            $composer['authors'][0]['homepage'] ?? null,
+            'https://zarbinco.com',
+        ],
+        'composer audit:release points to release audit script' => [
+            $composer['scripts']['audit:release'] ?? null,
+            'php scripts/audit-release.php',
+        ],
+    ];
+
+    foreach ($expectedComposerValues as $message => [$actual, $expected]) {
+        $actual === $expected ? $pass($message) : $fail($message);
+    }
+
+    is_file($path('scripts/audit-release.php'))
+        ? $pass('composer audit:release target exists')
+        : $fail('composer audit:release target exists');
+
+    $composerText = json_encode($composer, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+
+    $legacyPositioningTerm = 'un'.'official';
+
+    if (is_string($composerText) && stripos($composerText, $legacyPositioningTerm) !== false) {
+        $fail('composer metadata does not contain '.$legacyPositioningTerm.' positioning');
+    } else {
+        $pass('composer metadata does not contain '.$legacyPositioningTerm.' positioning');
+    }
+}
+
 foreach ([
     'config/vandar.php',
     'src/LaravelVandarServiceProvider.php',
     'README.md',
+    'README.fa.md',
     'CHANGELOG.md',
     'CONTRIBUTING.md',
     'SECURITY.md',
@@ -50,11 +110,85 @@ foreach ([
     'docs/usage.md',
     'docs/release-checklist.md',
     'docs/production-checklist.md',
+    'docs/en/README.md',
+    'docs/fa/README.md',
+    'docs/en/endpoint-support.md',
+    'docs/fa/endpoint-support.md',
 ] as $requiredFile) {
     is_file($path($requiredFile))
         ? $pass("{$requiredFile} exists")
         : $fail("{$requiredFile} exists");
 }
+
+foreach ([
+    'README.md contains English language selector' => ['README.md', 'English | [فارسی](README.fa.md)'],
+    'README.fa.md contains Persian language selector' => ['README.fa.md', '[English](README.md) | فارسی'],
+    'docs/en/README.md links repository README and Persian docs' => ['docs/en/README.md', '[Repository README](../../README.md) | [فارسی](../fa/README.md)'],
+    'docs/fa/README.md links Persian repository README and English docs' => ['docs/fa/README.md', '[README فارسی مخزن](../../README.fa.md) | [English](../en/README.md)'],
+    'README.md keeps secure SDK subtitle' => ['README.md', 'A structured, secure, and Laravel-native integration with Vandar APIs.'],
+    'README.fa.md keeps secure SDK subtitle' => ['README.fa.md', 'یکپارچه‌سازی ساختاریافته، امن و سازگار با معماری Laravel برای APIهای وندار'],
+    'README.md identifies Zarbin company' => ['README.md', 'Zarbin Information Technology Development Company'],
+    'README.fa.md identifies Zarbin company' => ['README.fa.md', 'شرکت توسعه فناوری اطلاعات زربین'],
+    'README.md includes Zarbin website' => ['README.md', 'https://zarbinco.com'],
+    'README.fa.md includes Zarbin website' => ['README.fa.md', 'https://zarbinco.com'],
+    'README.md includes package repository' => ['README.md', 'https://github.com/zarbinco/laravel-vandar'],
+    'README.fa.md includes package repository' => ['README.fa.md', 'https://github.com/zarbinco/laravel-vandar'],
+    'README.md documents cooperation objective' => ['README.md', '## Cooperation with Vandar'],
+    'README.fa.md documents cooperation objective' => ['README.fa.md', '## چشم‌انداز همکاری با وندار'],
+    'README.md keeps trademark clarification' => ['README.md', 'Vandar and its related trademarks belong to their respective legal owners.'],
+    'README.fa.md keeps trademark clarification' => ['README.fa.md', 'نام و علائم تجاری وندار متعلق به صاحبان قانونی آن است'],
+] as $message => [$file, $needle]) {
+    $fileContains($file, $needle) ? $pass($message) : $fail($message);
+}
+
+$publicPositioningFiles = [
+    'README.md',
+    'README.fa.md',
+    'CHANGELOG.md',
+    'SECURITY.md',
+    'CONTRIBUTING.md',
+    'CODE_OF_CONDUCT.md',
+    'composer.json',
+    '.github/PULL_REQUEST_TEMPLATE.md',
+    '.github/ISSUE_TEMPLATE/bug_report.md',
+    '.github/ISSUE_TEMPLATE/feature_request.md',
+    'docs/en/README.md',
+    'docs/fa/README.md',
+    'docs/en/usage.md',
+    'docs/fa/usage.md',
+    'docs/en/endpoint-support.md',
+    'docs/fa/endpoint-support.md',
+];
+
+$forbiddenPublicPositioning = [
+    'un'.'off'.'icial laravel package',
+    'un'.'off'.'icial vandar sdk',
+    'this package is un'.'off'.'icial',
+    'community un'.'off'.'icial package',
+    'not aff'.'iliated with '.'vandar',
+    'off'.'icial vandar '.'sdk',
+    'off'.'icial laravel sdk of '.'vandar',
+    'approved by '.'vandar',
+    'certified by '.'vandar',
+    'maintained by '.'vandar',
+    'endorsed by '.'vandar',
+];
+
+foreach ($publicPositioningFiles as $file) {
+    if (! is_file($path($file))) {
+        continue;
+    }
+
+    $contents = strtolower((string) file_get_contents($path($file)));
+
+    foreach ($forbiddenPublicPositioning as $forbidden) {
+        if (str_contains($contents, $forbidden)) {
+            $fail("Unsupported public positioning [{$forbidden}] found in {$file}");
+        }
+    }
+}
+
+$pass('public documentation and metadata avoid unsupported positioning claims');
 
 $internalNotesFile = 'REVIEW'.'_NOTES.md';
 $trackedFiles = trackedFiles($root);
@@ -124,6 +258,7 @@ $scanFiles = scanFiles($root, [
     'config',
     '.github',
     'README.md',
+    'README.fa.md',
     'SECURITY.md',
     'CONTRIBUTING.md',
     'CODE_OF_CONDUCT.md',
@@ -198,6 +333,7 @@ foreach ($repositoryFiles as $file) {
 
 $publicDocumentationFiles = scanFiles($root, [
     'README.md',
+    'README.fa.md',
     'CHANGELOG.md',
     'SECURITY.md',
     'CONTRIBUTING.md',
