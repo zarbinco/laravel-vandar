@@ -33,6 +33,12 @@ return [
         // Default-off per-request refresh before sending authenticated requests.
         'auto_refresh' => env('VANDAR_AUTO_REFRESH', false),
 
+        // Default-off strict guard for authenticated requests without a usable token.
+        'fail_fast_without_token' => env('VANDAR_FAIL_FAST_WITHOUT_TOKEN', false),
+
+        // Default-off safe-method replay after a forced refresh on 401.
+        'retry_safe_requests_after_unauthorized' => env('VANDAR_RETRY_SAFE_REQUESTS_AFTER_UNAUTHORIZED', false),
+
         // Default-off persistence of config fallback tokens into cache store.
         'persist_config_fallback_to_cache' => env('VANDAR_PERSIST_CONFIG_FALLBACK_TO_CACHE', false),
 
@@ -61,6 +67,7 @@ return [
         'timeout' => (int) env('VANDAR_HTTP_TIMEOUT', 20),
         'connect_timeout' => (int) env('VANDAR_HTTP_CONNECT_TIMEOUT', 10),
         'verify_ssl' => env('VANDAR_HTTP_VERIFY_SSL', true),
+        'wrap_unexpected_exceptions' => env('VANDAR_WRAP_UNEXPECTED_EXCEPTIONS', true),
 
         // Retry must remain conservative.
         // Never automatically retry unsafe money-moving POST endpoints.

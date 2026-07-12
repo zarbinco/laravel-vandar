@@ -20,6 +20,12 @@
 
 refresh token حساس‌تر است، چون می‌تواند برای گرفتن access token جدید استفاده شود. دستور `vandar:refresh-token` هم tokenها را چاپ نمی‌کند.
 
+`VANDAR_FAIL_FAST_WITHOUT_TOKEN=false` رفتار قبلی را وقتی access token قابل استفاده وجود ندارد حفظ می‌کند. اگر صریحا فعال شود، request احراز هویت‌شده بدون token قبل از network I/O متوقف می‌شود. requestهای `auth: false` تحت تأثیر نیستند.
+
+`VANDAR_RETRY_SAFE_REQUESTS_AFTER_UNAUTHORIZED=false` recovery بعد از `401` را به‌صورت پیش‌فرض خاموش نگه می‌دارد. اگر فعال شود، فقط methodهای safe و احراز هویت‌شده با `allowRetry: true` می‌توانند بعد از refresh اجباری token فقط یک بار replay شوند. وقتی retry عمومی HTTP هم فعال باشد، token ردشده قبل از refresh دوباره ارسال نمی‌شود؛ responseهای موقت غیر `401` همچنان می‌توانند از retry عمومی استفاده کنند. requestهای unsafe و مالی بعد از `401` replay نمی‌شوند.
+
+`VANDAR_WRAP_UNEXPECTED_EXCEPTIONS=true` رفتار پیش‌فرض wrapping خطاهای runtime غیرمنتظره را حفظ می‌کند. اگر خاموش شود، exceptionهای غیرمنتظره‌ی application با type اصلی بیرون می‌آیند، اما خطاهای شناخته‌شده‌ی HTTP client همچنان normalized می‌شوند.
+
 ## response خام
 
 `VandarResponse::body()` برای debug کردن responseهای غیرمنتظره مفید است، اما ممکن است داده‌ی بانکی، پرداختی یا هویتی داشته باشد. در production آن را مستقیم لاگ نکنید.
@@ -65,6 +71,8 @@ national code، mobile، postal code، birth date، KYC payload، card number، 
 ## Direct Debit
 
 payloadهای Subscription / Direct Debit می‌توانند bank، account، authorization، withdrawal، refund، track و customer identifier داشته باشند. withdrawal و refund مالی به‌صورت پیش‌فرض retry خودکار نمی‌شوند. فقط وقتی retry مالی را فعال کنید که اپلیکیشن شما idempotency و reconciliation قابل اعتماد دارد.
+
+recovery بعد از `401` برای methodهای safe جایگزین idempotency یا reconciliation تراکنش نیست.
 
 ## SSL
 

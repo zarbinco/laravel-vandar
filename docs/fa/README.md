@@ -41,6 +41,9 @@ Laravel 13 به PHP 8.3 یا جدیدتر نیاز دارد و روی PHP 8.2 ن
 - response خام و حساس API را در production مستقیم لاگ نکنید.
 - `VANDAR_AUTO_REFRESH=false` مقدار پیش‌فرض است و auto-refresh فقط وقتی فعال می‌شود که خودتان روشنش کنید.
 - auto-refresh هر API request ناموفق را دوباره retry نمی‌کند.
+- `VANDAR_FAIL_FAST_WITHOUT_TOKEN=false` رفتار قبلی request بدون token را حفظ می‌کند مگر اینکه خودتان آن را فعال کنید.
+- `VANDAR_WRAP_UNEXPECTED_EXCEPTIONS=true` رفتار قبلی wrapping exceptionهای غیرمنتظره را حفظ می‌کند.
+- `VANDAR_RETRY_SAFE_REQUESTS_AFTER_UNAUTHORIZED=false` recovery بعد از `401` برای methodهای safe را opt-in نگه می‌دارد.
 - برای production بهتر است از cache token store همراه با دستور زمان‌بندی‌شده‌ی `vandar:refresh-token` استفاده کنید، یا بعد از تست در اپلیکیشن خودتان auto-refresh را صریحا فعال کنید.
 - `VANDAR_ACCESS_TOKEN_EXPIRES_AT` می‌تواند زمان واقعی انقضای access tokenهای config fallback را مشخص کند.
 - `VANDAR_PERSIST_CONFIG_FALLBACK_TO_CACHE=false` یعنی persist کردن fallback tokenها در cache به‌صورت پیش‌فرض خاموش است.

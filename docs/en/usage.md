@@ -30,7 +30,10 @@ VANDAR_TOKEN_REFRESH_ATTEMPTS=3
 VANDAR_TOKEN_REFRESH_RETRY_SLEEP_MS=250
 VANDAR_ACCESS_TOKEN_EXPIRES_AT=
 VANDAR_AUTO_REFRESH=false
+VANDAR_FAIL_FAST_WITHOUT_TOKEN=false
 VANDAR_PERSIST_CONFIG_FALLBACK_TO_CACHE=false
+VANDAR_WRAP_UNEXPECTED_EXCEPTIONS=true
+VANDAR_RETRY_SAFE_REQUESTS_AFTER_UNAUTHORIZED=false
 VANDAR_IBAN_DELETE_ENDPOINT_STYLE=path
 VANDAR_RATE_LIMIT_AWARE=true
 VANDAR_RESPECT_RETRY_AFTER=true
@@ -44,6 +47,12 @@ Token refresh is lock-protected to reduce duplicate refresh calls when many requ
 `VANDAR_RETRY_MONEY_MOVING_REQUESTS=true` is a global opt-in for unsafe requests that also allow retry at the endpoint level. It does not override endpoint-level retry protection. Any endpoint called with `allowRetry: false` is never automatically replayed after a `429` response, so protected financial operations return the original rate-limited response for the application to reconcile and handle.
 
 `VANDAR_AUTO_REFRESH` defaults to `false` so existing applications keep their current token lifecycle without code changes. When explicitly set to `true`, authenticated requests may refresh an expiring access token before the API request is sent. Auto-refresh uses the configured refresh token, token store, lock, and retry settings; it requires a valid refresh token and a token store that can save refreshed tokens. It does not mean the package retries every failed API request. Production users can continue using a scheduled `vandar:refresh-token` command, or enable `VANDAR_AUTO_REFRESH=true` after testing the behavior with their token store.
+
+`VANDAR_FAIL_FAST_WITHOUT_TOKEN=false` preserves the existing behavior where an authenticated request may be sent without an `Authorization` header if no usable token is available. When set to `true`, an authenticated request without a usable access token fails before network I/O with a package token exception. Requests sent with `auth: false` are unaffected.
+
+`VANDAR_WRAP_UNEXPECTED_EXCEPTIONS=true` preserves the existing package-level wrapping for unexpected HTTP runtime failures. When set to `false`, unexpected application or programming exceptions keep their original type. Known HTTP-client failures, such as connection errors or exhausted Laravel request retries, are still normalized as package request exceptions.
+
+`VANDAR_RETRY_SAFE_REQUESTS_AFTER_UNAUTHORIZED=false` keeps `401` recovery disabled by default. When enabled, only authenticated safe methods such as `GET`, `HEAD`, and `OPTIONS` with `allowRetry: true` may force-refresh the token and replay once after an exact `401` response. If generic HTTP retry is also enabled, the first `401` is reserved for this forced-refresh path so the rejected token is not resent before refresh. Generic retry remains available for eligible non-`401` transient responses. Unsafe and financial requests are never replayed after `401`; this option is not idempotency protection and does not replace transaction reconciliation.
 
 Env/config fallback tokens remain supported, mainly as a bootstrap or development convenience. Set `VANDAR_ACCESS_TOKEN_EXPIRES_AT` to an ISO 8601 datetime or Unix timestamp when you know the real token expiry; otherwise the existing `VANDAR_ACCESS_TOKEN_TTL_SECONDS` fallback behavior is preserved. `VANDAR_PERSIST_CONFIG_FALLBACK_TO_CACHE` defaults to `false`; when enabled with the cache token store, config fallback tokens are written into cache on first read and future reads prefer the cached token state. Existing apps do not need code changes unless they want these opt-in behaviors.
 

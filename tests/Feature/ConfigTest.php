@@ -41,6 +41,18 @@ final class ConfigTest extends TestCase
         $this->assertFalse(config('vandar.tokens.persist_config_fallback_to_cache'));
     }
 
+    public function test_runtime_hardening_options_keep_backward_compatible_defaults(): void
+    {
+        $this->assertFalse(config('vandar.tokens.fail_fast_without_token'));
+        $this->assertTrue(config('vandar.http.wrap_unexpected_exceptions'));
+        $this->assertFalse(config('vandar.tokens.retry_safe_requests_after_unauthorized'));
+
+        $this->assertFalse(config('vandar.tokens.auto_refresh'));
+        $this->assertFalse(config('vandar.http.retry.enabled'));
+        $this->assertTrue(config('vandar.rate_limit.retry_safe_methods'));
+        $this->assertFalse(config('vandar.rate_limit.retry_money_moving_requests'));
+    }
+
     public function test_iban_delete_endpoint_style_defaults_to_path(): void
     {
         $this->assertSame('path', config('vandar.iban.delete_endpoint_style'));

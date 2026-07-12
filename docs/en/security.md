@@ -23,6 +23,12 @@ In multi-server production deployments, use a shared cache such as Redis for the
 
 Do not use file cache as the token store across multiple servers. File cache is local to each server and cannot coordinate token refresh locks between workers on different hosts.
 
+`VANDAR_FAIL_FAST_WITHOUT_TOKEN=false` preserves existing behavior when no usable access token is available. If explicitly enabled, authenticated requests without a usable token fail before network I/O. Requests using `auth: false` remain unaffected.
+
+`VANDAR_RETRY_SAFE_REQUESTS_AFTER_UNAUTHORIZED=false` keeps recovery after `401` disabled by default. If enabled, only authenticated safe methods with `allowRetry: true` may force-refresh the token and replay once. When generic HTTP retry is also enabled, the rejected token is not replayed before refresh; non-`401` transient responses remain eligible for generic retry. Unsafe and financial requests are never replayed after `401`.
+
+`VANDAR_WRAP_UNEXPECTED_EXCEPTIONS=true` keeps unexpected runtime failures wrapped as package request exceptions by default. If disabled, unexpected application exceptions keep their original type, while known HTTP-client failures remain normalized.
+
 ## Raw response bodies
 
 `VandarResponse::body()` returns the raw upstream body. It is useful for debugging malformed JSON, HTML error pages, or unexpected upstream responses, but it may contain private customer, bank, payment, settlement, or direct debit data.
@@ -91,6 +97,8 @@ Subscription / Direct Debit payloads can include bank, account, authorization, w
 Money-moving direct debit withdrawal and refund calls are not retried automatically by default. Only enable money-moving retries when your application has idempotency and reconciliation controls.
 
 Treat timeouts and unknown responses from money-moving requests as unknown state. Reconcile local records with Vandar before repeating payment verification, refund, settlement, withdrawal, deposit, or suspicious-payment resolution requests.
+
+Safe-method `401` recovery is not idempotency protection and does not replace transaction reconciliation.
 
 ## SSL verification
 

@@ -151,7 +151,10 @@ final class DocumentationConsistencyTest extends TestCase
             'verifyCallback()',
             'redactedBody()',
             'VANDAR_AUTO_REFRESH=false',
+            'VANDAR_FAIL_FAST_WITHOUT_TOKEN=false',
             'VANDAR_PERSIST_CONFIG_FALLBACK_TO_CACHE=false',
+            'VANDAR_WRAP_UNEXPECTED_EXCEPTIONS=true',
+            'VANDAR_RETRY_SAFE_REQUESTS_AFTER_UNAUTHORIZED=false',
             'VANDAR_IBAN_DELETE_ENDPOINT_STYLE=path',
             'VANDAR_IBAN_DELETE_ENDPOINT_STYLE=documented',
         ] as $expected) {
@@ -186,7 +189,10 @@ final class DocumentationConsistencyTest extends TestCase
             'verifyCallback()',
             'redactedBody()',
             'VANDAR_AUTO_REFRESH=false',
+            'VANDAR_FAIL_FAST_WITHOUT_TOKEN=false',
             'VANDAR_PERSIST_CONFIG_FALLBACK_TO_CACHE=false',
+            'VANDAR_WRAP_UNEXPECTED_EXCEPTIONS=true',
+            'VANDAR_RETRY_SAFE_REQUESTS_AFTER_UNAUTHORIZED=false',
             'VANDAR_IBAN_DELETE_ENDPOINT_STYLE=path',
             'VANDAR_IBAN_DELETE_ENDPOINT_STYLE=documented',
         ] as $expected) {

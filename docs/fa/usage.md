@@ -22,7 +22,10 @@ VANDAR_REFRESH_TOKEN=
 VANDAR_ACCESS_TOKEN_EXPIRES_AT=
 VANDAR_TOKEN_STORE=cache
 VANDAR_AUTO_REFRESH=false
+VANDAR_FAIL_FAST_WITHOUT_TOKEN=false
 VANDAR_PERSIST_CONFIG_FALLBACK_TO_CACHE=false
+VANDAR_WRAP_UNEXPECTED_EXCEPTIONS=true
+VANDAR_RETRY_SAFE_REQUESTS_AFTER_UNAUTHORIZED=false
 VANDAR_IBAN_DELETE_ENDPOINT_STYLE=path
 VANDAR_API_URL=https://api.vandar.io
 VANDAR_IPG_URL=https://ipg.vandar.io
@@ -38,6 +41,12 @@ VANDAR_RETRY_MONEY_MOVING_REQUESTS=false
 token storeهای پشتیبانی‌شده `config`، `cache` و `custom` هستند. برای production، مخصوصا وقتی چند سرور دارید، بهتر است `VANDAR_TOKEN_STORE=cache` را روی cache مشترک مثل Redis قرار دهید تا tokenهای refresh شده و lockها بین همه‌ی workerها مشترک باشند.
 
 `VANDAR_AUTO_REFRESH` به‌صورت پیش‌فرض `false` است. اگر آن را `true` کنید، پکیج می‌تواند قبل از ارسال request احراز هویت‌شده، token نزدیک به انقضا را refresh کند. این رفتار نیاز به refresh token معتبر و token store قابل نوشتن دارد. این گزینه به معنی retry کردن همه‌ی requestهای ناموفق نیست و retry خودکار برای عملیات مالی اضافه نمی‌کند.
+
+`VANDAR_FAIL_FAST_WITHOUT_TOKEN=false` رفتار قبلی را حفظ می‌کند؛ یعنی اگر token قابل استفاده وجود نداشته باشد، request احراز هویت‌شده ممکن است بدون header احراز هویت ارسال شود. اگر این گزینه `true` شود، request احراز هویت‌شده بدون access token قابل استفاده قبل از network I/O با exception مخصوص token متوقف می‌شود. requestهایی که با `auth: false` ارسال می‌شوند تحت تأثیر این گزینه نیستند.
+
+`VANDAR_WRAP_UNEXPECTED_EXCEPTIONS=true` رفتار قبلی wrapping exceptionهای غیرمنتظره را نگه می‌دارد. اگر آن را `false` کنید، exceptionهای برنامه‌نویسی یا application با type اصلی خودشان بیرون می‌آیند. خطاهای شناخته‌شده‌ی HTTP client مثل connection failure یا تمام شدن retryهای Laravel همچنان به exceptionهای request مربوط به پکیج تبدیل می‌شوند.
+
+`VANDAR_RETRY_SAFE_REQUESTS_AFTER_UNAUTHORIZED=false` باعث می‌شود recovery بعد از response دقیق `401` به‌صورت پیش‌فرض خاموش بماند. وقتی فعال شود، فقط methodهای safe مثل `GET`، `HEAD` و `OPTIONS` که احراز هویت‌شده هستند و `allowRetry: true` دارند، می‌توانند بعد از یک refresh اجباری token فقط یک بار replay شوند. اگر retry عمومی HTTP هم فعال باشد، اولین `401` برای همین مسیر refresh اجباری نگه داشته می‌شود تا token ردشده قبل از refresh دوباره ارسال نشود. retry عمومی برای responseهای موقت غیر `401` همچنان فعال می‌ماند. requestهای unsafe و مالی بعد از `401` replay نمی‌شوند؛ این گزینه جایگزین idempotency یا reconciliation تراکنش نیست.
 
 `VANDAR_RETRY_MONEY_MOVING_REQUESTS=true` فقط یک opt-in سراسری برای requestهای unsafe است که خود endpoint هم اجازه‌ی retry داده باشد. این گزینه محافظت endpoint-level را دور نمی‌زند. هر endpoint که با `allowRetry: false` صدا زده شود، بعد از response با status `429` به‌صورت خودکار replay نمی‌شود و همان response rate-limited به اپلیکیشن برمی‌گردد تا اپلیکیشن reconciliation و تصمیم امن بعدی را انجام دهد.
 

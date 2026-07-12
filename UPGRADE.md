@@ -42,6 +42,22 @@ Per-request token auto-refresh is opt-in with `VANDAR_AUTO_REFRESH=false` by def
 
 Env/config fallback tokens remain supported. `VANDAR_ACCESS_TOKEN_EXPIRES_AT` can provide a real expiry timestamp for fallback access tokens, and `VANDAR_PERSIST_CONFIG_FALLBACK_TO_CACHE=false` can be explicitly enabled to seed the cache token store from config fallback tokens on first read. These options are opt-in; existing applications do not need code changes.
 
+Additional runtime-hardening options are opt-in except for the existing unexpected-exception wrapping behavior, which remains enabled:
+
+```env
+VANDAR_FAIL_FAST_WITHOUT_TOKEN=false
+VANDAR_WRAP_UNEXPECTED_EXCEPTIONS=true
+VANDAR_RETRY_SAFE_REQUESTS_AFTER_UNAUTHORIZED=false
+```
+
+With the defaults above, authenticated requests with no usable token retain the current behavior, unexpected exceptions remain wrapped as package request exceptions, and `401` responses do not trigger token refresh or replay.
+
+If `VANDAR_FAIL_FAST_WITHOUT_TOKEN=true`, authenticated requests without a usable access token stop before network I/O with a package token exception. Requests using `auth: false` are unchanged.
+
+If `VANDAR_WRAP_UNEXPECTED_EXCEPTIONS=false`, unexpected application exceptions keep their original type. Known HTTP-client failures, including connection exceptions and exhausted Laravel request retries, remain normalized as package request exceptions.
+
+If `VANDAR_RETRY_SAFE_REQUESTS_AFTER_UNAUTHORIZED=true`, only authenticated safe methods with `allowRetry: true` may force-refresh a token and replay once after an exact `401` response. When generic HTTP retry is enabled too, the package lets that first `401` reach the forced-refresh recovery path instead of resending the rejected token through generic retry. Generic retry remains available for eligible non-`401` transient responses. Unsafe or financial requests are never replayed after `401`, and this option is not a replacement for idempotency or transaction reconciliation.
+
 For multi-server production deployments, use a shared Laravel cache store such as Redis with `VANDAR_TOKEN_STORE=cache` so refreshed tokens and refresh locks are shared across workers.
 
 ### IBAN delete endpoint strategy

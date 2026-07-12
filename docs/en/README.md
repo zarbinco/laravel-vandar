@@ -42,6 +42,9 @@ Laravel 13 requires PHP 8.3 or newer. Laravel 13 cannot be installed on PHP 8.2.
 - Do not log raw sensitive API responses directly in production.
 - `VANDAR_AUTO_REFRESH=false` keeps per-request token auto-refresh opt-in.
 - Auto-refresh does not retry every failed API request.
+- `VANDAR_FAIL_FAST_WITHOUT_TOKEN=false` preserves existing missing-token request behavior unless explicitly enabled.
+- `VANDAR_WRAP_UNEXPECTED_EXCEPTIONS=true` preserves existing package wrapping for unexpected runtime failures.
+- `VANDAR_RETRY_SAFE_REQUESTS_AFTER_UNAUTHORIZED=false` keeps safe-method `401` replay recovery opt-in.
 - Production token handling should use the cache token store plus the scheduled `vandar:refresh-token` command, or the cache token store plus explicitly enabled auto-refresh after testing.
 - `VANDAR_ACCESS_TOKEN_EXPIRES_AT` can provide a real expiry timestamp for config fallback tokens.
 - `VANDAR_PERSIST_CONFIG_FALLBACK_TO_CACHE=false` keeps config fallback persistence opt-in.

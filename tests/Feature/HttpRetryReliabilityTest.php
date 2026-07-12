@@ -54,6 +54,32 @@ final class HttpRetryReliabilityTest extends TestCase
         Http::assertSentCount(2);
     }
 
+    public function test_server_retry_remains_available_when_unauthorized_recovery_is_enabled(): void
+    {
+        config()->set('vandar.http.retry.enabled', true);
+        config()->set('vandar.http.retry.times', 2);
+        config()->set('vandar.http.retry.sleep_ms', 0);
+        config()->set('vandar.tokens.retry_safe_requests_after_unauthorized', true);
+
+        Http::fake([
+            'https://api.vandar.io/v3/refreshtoken' => Http::response([
+                'token_type' => 'Bearer',
+                'access_token' => 'fake-refreshed-access-token',
+                'refresh_token' => 'fake-refreshed-refresh-token',
+                'expires_in' => 7200,
+            ], 200),
+            'https://api.vandar.io/*' => Http::sequence()
+                ->push(['message' => 'Temporary upstream error'], 500)
+                ->push(['data' => ['ok' => true]], 200),
+        ]);
+
+        $response = $this->app->make(VandarClient::class)->get('api', '/v2/retryable');
+
+        $this->assertTrue($response->successful());
+        $this->assertSame(['ok' => true], $response->data());
+        Http::assertSentCount(2);
+    }
+
     public function test_get_server_response_is_not_retried_when_http_retry_disabled(): void
     {
         config()->set('vandar.http.retry.enabled', false);

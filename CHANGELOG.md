@@ -26,6 +26,7 @@ All notable changes to `zarbinco/laravel-vandar` will be documented in this file
 - Added `VANDAR_PERSIST_CONFIG_FALLBACK_TO_CACHE=false` to optionally seed the cache token store from config fallback tokens.
 - Added `VANDAR_IBAN_DELETE_ENDPOINT_STYLE=path` with opt-in `documented` style for the ambiguous customer IBAN delete endpoint.
 - Added Testbench 11 development support, a semantic package compatibility contract test, explicit Laravel/Testbench/PHP CI jobs, and a coverage smoke job.
+- Added opt-in runtime hardening for missing-token fail-fast behavior, strict unexpected-exception propagation, and safe authenticated `401` recovery while preserving existing defaults.
 
 ### Changed
 
@@ -44,6 +45,7 @@ All notable changes to `zarbinco/laravel-vandar` will be documented in this file
 - Raised the minimum Laravel Pint dev-tool version and adjusted lowest-dependency CI quality gates.
 - Hardened the local and GitHub Actions quality gate around strict Composer validation, Pint, PHPStan/Larastan, PHPUnit, release audit, stable PHP matrix coverage, and lowest-dependency compatibility checks.
 - Corrected rate-limit retry handling so endpoint-level `allowRetry: false` always vetoes automatic retries, even when `VANDAR_RETRY_MONEY_MOVING_REQUESTS=true`; applications that relied on the global flag to replay protected endpoints now receive the original `429` response.
+- Coordinated opt-in `401` recovery with generic HTTP retry so rejected tokens are not resent before forced refresh while non-`401` transient retries still work.
 - Documented Laravel 11, 12, and 13 compatibility with the corresponding Testbench majors and supported PHP versions.
 - Preserved Composer security blocking in normal CI jobs while limiting advisory-only relaxation to the isolated lowest-dependency compatibility job.
 
@@ -54,3 +56,5 @@ All notable changes to `zarbinco/laravel-vandar` will be documented in this file
 - Improved redaction to mask standalone Iranian IBANs, card/PAN numbers, Iranian mobile numbers, and national-code-shaped values in text and nested redaction contexts without changing runtime API behavior.
 - Disabled automatic retries for money-moving endpoints.
 - Ensured endpoint-level retry vetoes cannot be overridden by global money-moving retry configuration.
+- Kept optional `401` recovery disabled by default, limited to authenticated safe methods with `allowRetry: true`, and unavailable for unsafe financial requests.
+- Kept known Laravel HTTP-client request failures normalized as package exceptions even when unexpected application exception wrapping is disabled.

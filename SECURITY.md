@@ -41,7 +41,15 @@ Payment, refund, settlement, queued settlement, batch settlement, Avand deposit,
 
 The package does not automatically retry known unsafe money-moving requests. Money-moving retries remain disabled by default, and enabling `VANDAR_RETRY_MONEY_MOVING_REQUESTS=true` does not override endpoint-level retry protection. An endpoint marked with `allowRetry: false` is never automatically replayed after a rate-limit response.
 
+Optional `401` recovery is disabled by default through `VANDAR_RETRY_SAFE_REQUESTS_AFTER_UNAUTHORIZED=false`. If enabled, it is limited to authenticated safe methods with `allowRetry: true`, forces a token refresh, and replays at most once. When generic HTTP retry is also enabled, the first `401` is reserved for forced refresh so the rejected token is not resent before refresh. Unsafe and financial requests are never replayed after `401`, and applications must still use idempotency, reconciliation, and transaction-status checks before repeating money-moving actions.
+
 Applications must enforce authorization, idempotency, duplicate-prevention, audit logging, reconciliation, operational review, and least-privilege access.
+
+## Runtime Hardening Toggles
+
+`VANDAR_FAIL_FAST_WITHOUT_TOKEN=false` preserves backward-compatible request behavior when no usable access token exists. If enabled, authenticated requests without a usable token fail before network I/O. Requests sent with `auth: false` remain unaffected.
+
+`VANDAR_WRAP_UNEXPECTED_EXCEPTIONS=true` preserves existing wrapping for unexpected runtime failures. If disabled, unexpected application exceptions keep their original type, while known HTTP-client failures remain package request exceptions.
 
 ## Transport Security
 
