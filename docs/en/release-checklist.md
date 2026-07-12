@@ -19,6 +19,7 @@ Use this checklist before tagging a package release.
 - Confirm no real credentials are present
 - Confirm `docs/endpoint-support.md` is current
 - Confirm `docs/en/backward-compatibility.md` and `docs/fa/backward-compatibility.md` are current
+- Confirm Laravel 12 is the minimum supported framework version and Laravel 11 is not listed as supported
 - Confirm `CHANGELOG.md` has release notes
 - Confirm README installation works
 - Confirm Laravel package discovery is correct

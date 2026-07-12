@@ -17,6 +17,7 @@
 - مطمئن شوید credential واقعی در repo نیست.
 - وضعیت [endpoint support](endpoint-support.md) را مرور کنید.
 - سیاست سازگاری نسخه‌ها را در [فارسی](backward-compatibility.md) و [English](../en/backward-compatibility.md) مرور کنید.
+- مطمئن شوید Laravel 12 حداقل نسخه‌ی framework پشتیبانی‌شده است و Laravel 11 به‌عنوان نسخه‌ی پشتیبانی‌شده معرفی نشده است.
 - `CHANGELOG.md` را به‌روز نگه دارید.
 - نصب از Packagist و Laravel package discovery را بررسی کنید.
 

@@ -4,12 +4,16 @@ declare(strict_types=1);
 
 namespace Zarbinco\LaravelVandar\Tests\Feature;
 
+use LogicException;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
+use ReflectionIntersectionType;
 use ReflectionMethod;
+use ReflectionNamedType;
 use ReflectionParameter;
 use ReflectionProperty;
 use ReflectionType;
+use ReflectionUnionType;
 use Zarbinco\LaravelVandar\Contracts\VandarRequestData;
 use Zarbinco\LaravelVandar\DTO\IpgSendData;
 use Zarbinco\LaravelVandar\DTO\RefundCreateData;
@@ -215,6 +219,35 @@ final class PublicApiCompatibilityTest extends TestCase
 
                 return $value;
             }
+
+            /**
+             * @param  mixed  $value
+             * @return mixed
+             */
+            public function noDeclaredType($value)
+            {
+                return $value;
+            }
+
+            public function unionA(int|string $value): int|string
+            {
+                return $value;
+            }
+
+            public function unionB(string|int $value): string|int
+            {
+                return $value;
+            }
+
+            public function intersectionA(\Iterator&\Countable $value): \Iterator&\Countable
+            {
+                return $value;
+            }
+
+            public function intersectionB(\Countable&\Iterator $value): \Countable&\Iterator
+            {
+                return $value;
+            }
         };
 
         $this->assertSame('normal(value:string):array', self::methodSignature(new ReflectionMethod($subject, 'normal')));
@@ -222,6 +255,21 @@ final class PublicApiCompatibilityTest extends TestCase
         $this->assertSame('variadic(...value:string):array', self::methodSignature(new ReflectionMethod($subject, 'variadic')));
         $this->assertSame('referenceVariadic(&...value:string):array', self::methodSignature(new ReflectionMethod($subject, 'referenceVariadic')));
         $this->assertSame('&returnsReference():array', self::methodSignature(new ReflectionMethod($subject, 'returnsReference')));
+        $this->assertSame('noDeclaredType(value:none):none', self::methodSignature(new ReflectionMethod($subject, 'noDeclaredType')));
+
+        $unionA = new ReflectionMethod($subject, 'unionA');
+        $unionB = new ReflectionMethod($subject, 'unionB');
+        $intersectionA = new ReflectionMethod($subject, 'intersectionA');
+        $intersectionB = new ReflectionMethod($subject, 'intersectionB');
+
+        $this->assertSame('int|string', self::typeString($unionA->getParameters()[0]->getType()));
+        $this->assertSame('int|string', self::typeString($unionB->getParameters()[0]->getType()));
+        $this->assertSame('int|string', self::typeString($unionA->getReturnType()));
+        $this->assertSame('int|string', self::typeString($unionB->getReturnType()));
+        $this->assertSame('Countable&Iterator', self::typeString($intersectionA->getParameters()[0]->getType()));
+        $this->assertSame('Countable&Iterator', self::typeString($intersectionB->getParameters()[0]->getType()));
+        $this->assertSame('Countable&Iterator', self::typeString($intersectionA->getReturnType()));
+        $this->assertSame('Countable&Iterator', self::typeString($intersectionB->getReturnType()));
     }
 
     public function test_signature_comparison_detects_reference_variadic_and_return_reference_changes(): void
@@ -514,7 +562,61 @@ final class PublicApiCompatibilityTest extends TestCase
 
     private static function typeString(?ReflectionType $type): string
     {
-        return $type instanceof ReflectionType ? (string) $type : 'none';
+        if ($type === null) {
+            return 'none';
+        }
+
+        if ($type instanceof ReflectionNamedType) {
+            $name = $type->getName();
+
+            if (
+                $type->allowsNull()
+                && $name !== 'mixed'
+                && $name !== 'null'
+            ) {
+                return '?'.$name;
+            }
+
+            return $name;
+        }
+
+        if ($type instanceof ReflectionUnionType) {
+            $types = array_map(
+                static fn (ReflectionType $member): string => self::typeString($member),
+                $type->getTypes(),
+            );
+
+            $hasNull = in_array('null', $types, true);
+            $types = array_values(array_filter(
+                $types,
+                static fn (string $member): bool => $member !== 'null',
+            ));
+
+            sort($types, SORT_STRING);
+
+            if ($hasNull) {
+                $types[] = 'null';
+            }
+
+            if (count($types) === 2 && $hasNull && $types[0] !== 'mixed') {
+                return '?'.$types[0];
+            }
+
+            return implode('|', $types);
+        }
+
+        if ($type instanceof ReflectionIntersectionType) {
+            $types = array_map(
+                static fn (ReflectionType $member): string => self::typeString($member),
+                $type->getTypes(),
+            );
+
+            sort($types, SORT_STRING);
+
+            return implode('&', $types);
+        }
+
+        throw new LogicException('Unsupported reflection type: '.$type::class);
     }
 
     private static function defaultSignature(ReflectionParameter $parameter): string

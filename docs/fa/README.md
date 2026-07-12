@@ -11,17 +11,18 @@
 
 ## سازگاری
 
-| Laravel | Testbench پیکربندی‌شده در CI | PHP پشتیبانی‌شده |
-| ------- | ----------------------------------: | ---------------- |
-| 11 | 9 | 8.2–8.4 |
-| 12 | 10 | 8.2–8.5 |
-| 13 | 11 | 8.3–8.5 |
+| Laravel | Testbench استفاده‌شده در CI پکیج | PHP پشتیبانی‌شده |
+| ------- | -------------------------------------: | ---------------- |
+| 12      |                                    10 | 8.2–8.5          |
+| 13      |                                    11 | 8.3–8.5          |
 
-پکیج از Laravel 11، Laravel 12 و Laravel 13 پشتیبانی می‌کند. ماتریس GitHub Actions برای تست این نسخه‌ها به‌ترتیب با Testbench 9، Testbench 10 و Testbench 11 پیکربندی شده است.
+Laravel 12 حداقل نسخه‌ی Laravel پشتیبانی‌شده است. پشتیبانی Laravel 11 عمدا حذف شده است و این تغییر برای minor release بعدی، یعنی `v0.5.0`، مستند می‌شود. برای نصب آزاد این release line، Laravel 12 یا Laravel 13 لازم است.
 
-ستون Testbench وضعیت توسعه‌ی پکیج و CI را نشان می‌دهد. اپلیکیشن‌های Laravel مصرف‌کننده Testbench را به‌عنوان dependency runtime نصب نمی‌کنند و Composer بر اساس نسخه‌ی PHP و Laravel اپلیکیشن، packageهای framework سازگار را انتخاب می‌کند.
+Testbench فقط dependency توسعه است. اپلیکیشن‌ها Testbench را به‌عنوان package runtime نصب نمی‌کنند و Composer بر اساس نسخه‌ی PHP و Laravel اپلیکیشن، packageهای framework سازگار را انتخاب می‌کند.
 
-Laravel 13 به PHP 8.3 یا جدیدتر نیاز دارد و روی PHP 8.2 نصب نمی‌شود. اضافه شدن Testbench 11 به dependencyهای توسعه‌ی پکیج، به‌تنهایی نیازی به تغییر کد اپلیکیشن ایجاد نمی‌کند.
+Laravel 13 به PHP 8.3 یا جدیدتر نیاز دارد و روی PHP 8.2 نصب نمی‌شود. مصرف‌کننده‌های Laravel 12 می‌توانند از PHP 8.2 استفاده کنند.
+
+اپلیکیشن‌های Laravel 11 باید تا زمان upgrade به Laravel 12 یا Laravel 13 روی آخرین release سازگار با Laravel 11 بمانند؛ برای نمونه `composer require zarbinco/laravel-vandar:^0.4`. نصب‌های فعلی Laravel 11 فقط به‌خاطر وجود release جدید ناگهان fail نمی‌شوند، اما update آزاد بعدی Composer نباید این release ناسازگار را نصب کند.
 
 ## از کجا شروع کنم؟
 

@@ -34,6 +34,11 @@ All notable changes to `zarbinco/laravel-vandar` will be documented in this file
 
 ### Changed
 
+- Removed Laravel 11 support. Laravel 12 is now the minimum supported Laravel version.
+- Removed Testbench 9 development support.
+- Updated CI to cover Laravel 12 and Laravel 13 only, while keeping PHP 8.5 coverage for both supported Laravel lines.
+- Repaired PHP 8.5 public API audit portability with deterministic Reflection type formatting.
+- Kept Composer security advisory and malware policies enabled in GitHub Actions, including the lowest-dependency job.
 - Updated documentation for Packagist installation and auto-update setup.
 - Improved package documentation, security guidance, and contribution workflow.
 - Clarified the SDK/client boundary, application-owned payment records, callback verification, idempotency, reconciliation, logging policy, and multi-server token cache guidance.
@@ -50,8 +55,8 @@ All notable changes to `zarbinco/laravel-vandar` will be documented in this file
 - Hardened the local and GitHub Actions quality gate around strict Composer validation, Pint, PHPStan/Larastan, PHPUnit, release audit, stable PHP matrix coverage, and lowest-dependency compatibility checks.
 - Corrected rate-limit retry handling so endpoint-level `allowRetry: false` always vetoes automatic retries, even when `VANDAR_RETRY_MONEY_MOVING_REQUESTS=true`; applications that relied on the global flag to replay protected endpoints now receive the original `429` response.
 - Coordinated opt-in `401` recovery with generic HTTP retry so rejected tokens are not resent before forced refresh while non-`401` transient retries still work.
-- Documented Laravel 11, 12, and 13 compatibility with the corresponding Testbench majors and supported PHP versions.
-- Preserved Composer security blocking in normal CI jobs while limiting advisory-only relaxation to the isolated lowest-dependency compatibility job.
+- Documented Laravel 12 and 13 compatibility with the corresponding Testbench majors and supported PHP versions.
+- Kept Composer security blocking enabled in normal, lowest-dependency, quality, and coverage CI jobs.
 - Raised PHPStan/Larastan analysis to level 8 and added the public API audit to local and GitHub Actions quality gates.
 - Clarified that typed request-data keys are reserved and cannot be reintroduced through `additional` when the typed value is `null`.
 

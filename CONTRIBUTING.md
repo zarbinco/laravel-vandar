@@ -25,13 +25,12 @@ composer ci
 
 The GitHub workflow defines explicit Laravel, Testbench, and PHP combinations for supported development environments:
 
-| Laravel | Testbench configured in CI | Supported PHP |
-| ------- | ----------------------------: | ------------- |
-| 11 | 9 | 8.2–8.4 |
-| 12 | 10 | 8.2–8.5 |
-| 13 | 11 | 8.3–8.5 |
+| Laravel | Testbench used in package CI | Supported PHP |
+| ------- | ---------------------------: | ------------- |
+| 12      |                           10 | 8.2–8.5       |
+| 13      |                           11 | 8.3–8.5       |
 
-Testbench is a package development dependency, not a runtime dependency for consuming applications. Laravel 13 requires PHP 8.3 or newer, so PHP 8.2 is intentionally absent from the Laravel 13 matrix.
+Laravel 12 is now the minimum supported Laravel version. Laravel 11 support was intentionally removed. Testbench is a development dependency only. Applications do not install Testbench as a runtime package. Laravel 13 requires PHP 8.3 or newer, so PHP 8.2 is intentionally absent from the Laravel 13 matrix. Laravel 12 consumers can continue using PHP 8.2.
 
 ## Pull Requests
 

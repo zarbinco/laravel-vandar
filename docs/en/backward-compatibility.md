@@ -4,6 +4,19 @@
 
 `zarbinco/laravel-vandar` is used by real Laravel applications, so compatibility changes must be deliberate, tested, and documented.
 
+## Framework support
+
+| Laravel | Testbench used in package CI | Supported PHP |
+| ------- | ---------------------------: | ------------- |
+| 12      |                           10 | 8.2–8.5       |
+| 13      |                           11 | 8.3–8.5       |
+
+Laravel 12 is now the minimum supported Laravel version. Laravel 11 support was intentionally removed for the next minor release, recommended as `v0.5.0`. Laravel 12 or Laravel 13 is required for new unrestricted installs of this release line.
+
+Testbench is a development dependency only. Applications do not install Testbench as a runtime package. Laravel 13 requires PHP 8.3 or newer, and Laravel 12 consumers can continue using PHP 8.2.
+
+Laravel 11 applications must remain on the last Laravel-11-compatible package release, for example `composer require zarbinco/laravel-vandar:^0.4`, until the application upgrades to Laravel 12 or Laravel 13.
+
 ## Public API policy
 
 - Existing public array-based APIs remain supported.

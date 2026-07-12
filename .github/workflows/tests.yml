@@ -12,15 +12,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - laravel: 11
-            testbench: 9
-            php: '8.2'
-          - laravel: 11
-            testbench: 9
-            php: '8.3'
-          - laravel: 11
-            testbench: 9
-            php: '8.4'
           - laravel: 12
             testbench: 10
             php: '8.2'
@@ -52,7 +43,7 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
@@ -62,7 +53,7 @@ jobs:
           tools: composer:2.10
 
       - name: Cache Composer packages
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: ~/.composer/cache/files
           key: ${{ runner.os }}-php-${{ matrix.php }}-laravel-${{ matrix.laravel }}-testbench-${{ matrix.testbench }}-composer-${{ hashFiles('composer.json') }}
@@ -111,7 +102,21 @@ jobs:
           '
 
       - name: Run Tests
-        run: composer test
+        run: |
+          mkdir -p build/test-results
+
+          vendor/bin/phpunit \
+            --display-all-issues \
+            --testdox \
+            --log-junit="build/test-results/junit.xml"
+
+      - name: Upload PHPUnit results
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: phpunit-laravel-${{ matrix.laravel }}-php-${{ matrix.php }}
+          path: build/test-results/junit.xml
+          if-no-files-found: ignore
 
   quality:
     runs-on: ubuntu-latest
@@ -125,7 +130,7 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
@@ -135,7 +140,7 @@ jobs:
           tools: composer:2.10
 
       - name: Cache Composer packages
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: ~/.composer/cache/files
           key: ${{ runner.os }}-php-8.4-laravel-13-testbench-11-quality-composer-${{ hashFiles('composer.json') }}
@@ -204,16 +209,15 @@ jobs:
   lowest-dependencies:
     runs-on: ubuntu-latest
 
-    name: Laravel 11 / Testbench 9 / PHP 8.2 / lowest dependencies
+    name: Laravel 12 / Testbench 10 / PHP 8.2 / lowest dependencies
 
     env:
-      EXPECTED_LARAVEL_MAJOR: 11
-      EXPECTED_TESTBENCH_MAJOR: 9
-      TESTBENCH_MAJOR: 9
+      EXPECTED_LARAVEL_MAJOR: 12
+      EXPECTED_TESTBENCH_MAJOR: 10
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
@@ -223,27 +227,21 @@ jobs:
           tools: composer:2.10
 
       - name: Cache Composer packages
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: ~/.composer/cache/files
-          key: ${{ runner.os }}-php-8.2-laravel-11-testbench-9-lowest-composer-${{ hashFiles('composer.json') }}
+          key: ${{ runner.os }}-php-8.2-laravel-12-testbench-10-lowest-composer-${{ hashFiles('composer.json') }}
           restore-keys: |
-            ${{ runner.os }}-php-8.2-laravel-11-testbench-9-lowest-composer-
+            ${{ runner.os }}-php-8.2-laravel-12-testbench-10-lowest-composer-
             ${{ runner.os }}-php-8.2-composer-
 
       - name: Validate Composer
         run: composer validate --strict
 
-      # This exception applies only to the isolated lowest-dependency compatibility job.
-      # It is not a production dependency recommendation; malware blocking remains enabled.
-      # Normal CI jobs retain Composer's default security blocking.
-      - name: Allow advisory-affected minimum versions for compatibility testing
-        run: composer config --global policy.advisories.block false
-
       - name: Install Lowest Dependencies
         run: |
           composer update \
-            --with="orchestra/testbench:^${TESTBENCH_MAJOR}.0" \
+            --with="orchestra/testbench:^10.0" \
             --prefer-lowest \
             --prefer-stable \
             --prefer-dist \
@@ -278,11 +276,22 @@ jobs:
           echo "Resolved Laravel {$laravel} with Testbench {$testbench}\n";
           '
 
-      - name: Report lowest-dependency advisories
-        run: composer audit --locked --no-dev || true
-
       - name: Run Tests
-        run: composer test
+        run: |
+          mkdir -p build/test-results
+
+          vendor/bin/phpunit \
+            --display-all-issues \
+            --testdox \
+            --log-junit="build/test-results/junit.xml"
+
+      - name: Upload PHPUnit results
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: phpunit-lowest-laravel-12-php-8.2
+          path: build/test-results/junit.xml
+          if-no-files-found: ignore
 
       - name: Run Release Audit
         run: php scripts/audit-release.php
@@ -299,7 +308,7 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
@@ -309,7 +318,7 @@ jobs:
           tools: composer:2.10
 
       - name: Cache Composer packages
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: ~/.composer/cache/files
           key: ${{ runner.os }}-php-8.4-laravel-13-testbench-11-coverage-composer-${{ hashFiles('composer.json') }}
@@ -359,14 +368,27 @@ jobs:
 
       - name: Run Coverage Smoke
         run: |
-          mkdir -p build/coverage
+          mkdir -p build/coverage build/test-results
+
           vendor/bin/phpunit \
+            --display-all-issues \
+            --testdox \
             --coverage-text \
-            --coverage-clover=build/coverage/clover.xml
+            --coverage-clover=build/coverage/clover.xml \
+            --log-junit="build/test-results/junit.xml"
+
           test -s build/coverage/clover.xml
 
+      - name: Upload PHPUnit results
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: phpunit-coverage-laravel-13-php-8.4
+          path: build/test-results/junit.xml
+          if-no-files-found: ignore
+
       - name: Upload Coverage Smoke Artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: coverage-clover-laravel-13-php-8.4
           path: build/coverage/clover.xml

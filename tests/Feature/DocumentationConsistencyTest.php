@@ -266,6 +266,54 @@ final class DocumentationConsistencyTest extends TestCase
         $this->assertUnsupportedPublicPositioningAbsent($metadata);
     }
 
+    public function test_documentation_declares_laravel_twelve_as_minimum_supported_framework(): void
+    {
+        $docs = implode("\n", [
+            $this->readProjectFile('README.md'),
+            $this->readProjectFile('README.fa.md'),
+            $this->readProjectFile('docs/en/README.md'),
+            $this->readProjectFile('docs/fa/README.md'),
+            $this->readProjectFile('docs/en/backward-compatibility.md'),
+            $this->readProjectFile('docs/fa/backward-compatibility.md'),
+            $this->readProjectFile('UPGRADE.md'),
+            $this->readProjectFile('CONTRIBUTING.md'),
+        ]);
+
+        foreach ([
+            'Laravel 12 is now the minimum supported Laravel version',
+            'Laravel 11 support was intentionally removed',
+            'Laravel 12 or Laravel 13 is required',
+            'Laravel 13 requires PHP 8.3 or newer',
+            'Laravel 12 consumers can continue using PHP 8.2',
+            'Testbench is a development dependency only',
+            'Applications do not install Testbench as a runtime package',
+            'Laravel 11 applications must remain on the last Laravel-11-compatible package release',
+            'composer require zarbinco/laravel-vandar:^0.4',
+        ] as $expected) {
+            $this->assertStringContainsString($expected, $docs);
+        }
+
+        foreach ([
+            'Laravel 12 حداقل نسخه‌ی Laravel پشتیبانی‌شده است',
+            'پشتیبانی Laravel 11 عمدا حذف شده است',
+            'Laravel 12 یا Laravel 13 لازم است',
+            'Laravel 13 به PHP 8.3 یا جدیدتر نیاز دارد',
+            'مصرف‌کننده‌های Laravel 12 می‌توانند از PHP 8.2 استفاده کنند',
+            'Testbench فقط dependency توسعه است',
+            'اپلیکیشن‌ها Testbench را به‌عنوان package runtime نصب نمی‌کنند',
+        ] as $expected) {
+            $this->assertStringContainsString($expected, $docs);
+        }
+
+        foreach ([
+            '| 11 | 9 | 8.2–8.4 |',
+            'The package declares support for Laravel 11',
+            'پکیج از Laravel 11',
+        ] as $forbidden) {
+            $this->assertStringNotContainsString($forbidden, $docs);
+        }
+    }
+
     /**
      * @return array<string, mixed>
      */

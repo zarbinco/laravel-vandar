@@ -15,9 +15,6 @@ final class PackageCompatibilityContractTest extends TestCase
     private function requiredCompatibilityMatrix(): array
     {
         return [
-            ['laravel' => '11', 'testbench' => '9', 'php' => '8.2'],
-            ['laravel' => '11', 'testbench' => '9', 'php' => '8.3'],
-            ['laravel' => '11', 'testbench' => '9', 'php' => '8.4'],
             ['laravel' => '12', 'testbench' => '10', 'php' => '8.2'],
             ['laravel' => '12', 'testbench' => '10', 'php' => '8.3'],
             ['laravel' => '12', 'testbench' => '10', 'php' => '8.4'],
@@ -39,14 +36,14 @@ final class PackageCompatibilityContractTest extends TestCase
                 continue;
             }
 
-            $this->assertContainsConstraintMajor('^11.0', (string) $constraint, (string) $package);
+            $this->assertDoesNotContainConstraintMajor('^11.0', (string) $constraint, (string) $package);
             $this->assertContainsConstraintMajor('^12.0', (string) $constraint, (string) $package);
             $this->assertContainsConstraintMajor('^13.0', (string) $constraint, (string) $package);
         }
 
         $testbench = (string) ($composer['require-dev']['orchestra/testbench'] ?? '');
 
-        $this->assertContainsConstraintMajor('^9.0', $testbench, 'orchestra/testbench');
+        $this->assertDoesNotContainConstraintMajor('^9.0', $testbench, 'orchestra/testbench');
         $this->assertContainsConstraintMajor('^10.0', $testbench, 'orchestra/testbench');
         $this->assertContainsConstraintMajor('^11.0', $testbench, 'orchestra/testbench');
         $this->assertSame([], $this->trackedFiles('composer.lock'));
@@ -67,41 +64,59 @@ final class PackageCompatibilityContractTest extends TestCase
         sort($required);
 
         $this->assertSame($required, $actual);
+        $this->assertContains('12|10|8.5', $actual);
+        $this->assertContains('13|11|8.5', $actual);
         $this->assertNotContains('13|11|8.2', $actual);
-        $this->assertNotContains('11|9|8.5', $actual);
 
         foreach ($matrix as $row) {
             $laravel = (string) $row['laravel'];
             $testbench = (string) $row['testbench'];
 
             $expectedTestbench = match ($laravel) {
-                '11' => '9',
                 '12' => '10',
                 '13' => '11',
                 default => null,
             };
 
             $this->assertSame($expectedTestbench, $testbench);
+            $this->assertNotSame('11', $laravel);
+            $this->assertNotSame('9', $testbench);
         }
 
         $this->assertResolvedVersionAssertionExists($jobs['compatibility'] ?? []);
         $this->assertComposerToolVersion($jobs['compatibility'] ?? [], 'composer:2.10');
     }
 
-    public function test_ci_declares_lowest_dependency_and_coverage_jobs(): void
+    public function test_ci_declares_lowest_dependency_quality_and_coverage_jobs(): void
     {
         $jobs = $this->workflow()['jobs'] ?? [];
 
         $lowest = $jobs['lowest-dependencies'] ?? null;
 
         $this->assertIsArray($lowest);
-        $this->assertSame(11, (int) ($lowest['env']['EXPECTED_LARAVEL_MAJOR'] ?? 0));
-        $this->assertSame(9, (int) ($lowest['env']['EXPECTED_TESTBENCH_MAJOR'] ?? 0));
+        $this->assertSame(12, (int) ($lowest['env']['EXPECTED_LARAVEL_MAJOR'] ?? 0));
+        $this->assertSame(10, (int) ($lowest['env']['EXPECTED_TESTBENCH_MAJOR'] ?? 0));
         $this->assertSame('8.2', $this->setupPhpVersion($lowest));
         $this->assertJobRunContains($lowest, '--prefer-lowest');
-        $this->assertJobRunContains($lowest, '--with="orchestra/testbench:^${TESTBENCH_MAJOR}.0"');
+        $this->assertJobRunContains($lowest, '--with="orchestra/testbench:^10.0"');
         $this->assertResolvedVersionAssertionExists($lowest);
         $this->assertComposerToolVersion($lowest, 'composer:2.10');
+        $this->assertJobRunContains($lowest, '--display-all-issues');
+        $this->assertJobRunContains($lowest, '--testdox');
+        $this->assertJobRunContains($lowest, '--log-junit="build/test-results/junit.xml"');
+
+        $quality = $jobs['quality'] ?? null;
+
+        $this->assertIsArray($quality);
+        $this->assertSame(13, (int) ($quality['env']['EXPECTED_LARAVEL_MAJOR'] ?? 0));
+        $this->assertSame(11, (int) ($quality['env']['EXPECTED_TESTBENCH_MAJOR'] ?? 0));
+        $this->assertSame('8.4', $this->setupPhpVersion($quality));
+        $this->assertJobRunContains($quality, 'composer audit --locked');
+        $this->assertJobRunContains($quality, 'vendor/bin/pint --test');
+        $this->assertJobRunContains($quality, 'vendor/bin/phpstan analyse --memory-limit=1G');
+        $this->assertJobRunContains($quality, 'composer audit:api');
+        $this->assertJobRunContains($quality, 'php scripts/audit-release.php');
+        $this->assertJobRunContains($quality, 'git diff --check');
 
         $coverage = $jobs['coverage'] ?? null;
 
@@ -116,32 +131,64 @@ final class PackageCompatibilityContractTest extends TestCase
         $this->assertComposerToolVersion($coverage, 'composer:2.10');
     }
 
+    public function test_ci_uses_current_actions_and_uploads_phpunit_diagnostics(): void
+    {
+        $jobs = $this->workflow()['jobs'] ?? [];
+
+        foreach (['compatibility', 'quality', 'lowest-dependencies', 'coverage'] as $jobName) {
+            $job = $jobs[$jobName] ?? null;
+
+            $this->assertIsArray($job, "{$jobName} job must exist");
+            $this->assertStepUses($job, 'actions/checkout@v5');
+
+            if ($this->hasStepUsing($job, 'actions/cache@v5')) {
+                $this->assertStepUses($job, 'actions/cache@v5');
+            }
+        }
+
+        $this->assertUploadArtifactNamesAreUnique();
+
+        foreach (['compatibility', 'lowest-dependencies', 'coverage'] as $jobName) {
+            $job = $jobs[$jobName] ?? null;
+
+            $this->assertIsArray($job);
+            $this->assertStepUses($job, 'actions/upload-artifact@v6');
+            $this->assertJobRunContains($job, '--display-all-issues');
+            $this->assertJobRunContains($job, '--testdox');
+            $this->assertJobRunContains($job, '--log-junit="build/test-results/junit.xml"');
+        }
+
+        $workflowText = $this->readProjectFile('.github/workflows/tests.yml');
+
+        $this->assertStringNotContainsString('actions/checkout@v4', $workflowText);
+        $this->assertStringNotContainsString('actions/cache@v4', $workflowText);
+        $this->assertStringNotContainsString('actions/upload-artifact@v4', $workflowText);
+        $this->assertStringNotContainsString('actions/checkout@v6', $workflowText);
+    }
+
     public function test_ci_preserves_composer_security_policies(): void
     {
         $workflow = $this->workflow();
         $workflowText = $this->readProjectFile('.github/workflows/tests.yml');
         $jobs = $workflow['jobs'] ?? [];
 
-        $this->assertStringNotContainsString('audit.block-insecure false', $workflowText);
-        $this->assertStringNotContainsString('--no-blocking', $workflowText);
-        $this->assertStringNotContainsString('COMPOSER_NO_BLOCKING', $workflowText);
+        foreach ([
+            'policy.advisories.block false',
+            'policy.malware.block false',
+            'audit.block-insecure false',
+            '--no-blocking',
+            'COMPOSER_NO_BLOCKING',
+            'composer audit --locked --no-dev || true',
+        ] as $forbidden) {
+            $this->assertStringNotContainsString($forbidden, $workflowText);
+        }
 
-        foreach (['compatibility', 'quality', 'coverage'] as $jobName) {
+        foreach (['compatibility', 'quality', 'lowest-dependencies', 'coverage'] as $jobName) {
             $job = $jobs[$jobName] ?? null;
 
             $this->assertIsArray($job, "{$jobName} job must exist");
             $this->assertComposerToolVersion($job, 'composer:2.10');
-            $this->assertJobRunNotContains($job, 'policy.advisories.block false');
-            $this->assertJobRunNotContains($job, 'policy.malware.block false');
-            $this->assertJobRunNotContains($job, 'audit.block-insecure false');
         }
-
-        $lowest = $jobs['lowest-dependencies'] ?? null;
-
-        $this->assertIsArray($lowest);
-        $this->assertJobRunContains($lowest, 'policy.advisories.block false');
-        $this->assertJobRunNotContains($lowest, 'policy.malware.block false');
-        $this->assertJobRunContains($lowest, 'composer audit --locked --no-dev || true');
 
         $qualityAuditRuns = $this->stepRunsContaining($jobs['quality'] ?? [], 'composer audit --locked');
 
@@ -156,17 +203,36 @@ final class PackageCompatibilityContractTest extends TestCase
             $this->readProjectFile('README.fa.md'),
             $this->readProjectFile('docs/en/README.md'),
             $this->readProjectFile('docs/fa/README.md'),
+            $this->readProjectFile('UPGRADE.md'),
         ]);
 
-        foreach (['Laravel 11', 'Laravel 12', 'Laravel 13', 'Testbench 9', 'Testbench 10', 'Testbench 11'] as $expected) {
+        foreach ([
+            'Laravel 12 is now the minimum supported Laravel version',
+            'Laravel 11 support was intentionally removed',
+            'Laravel 12 or Laravel 13 is required',
+            'Laravel 13 requires PHP 8.3 or newer',
+            'Laravel 12 consumers can continue using PHP 8.2',
+            'Testbench is a development dependency only',
+            'Applications do not install Testbench as a runtime package',
+            'v0.5.0',
+        ] as $expected) {
             $this->assertStringContainsString($expected, $docs);
         }
 
-        $this->assertStringContainsString('The GitHub Actions matrix is configured to test those framework lines', $docs);
-        $this->assertStringContainsString('Laravel 13 requires PHP 8.3 or newer', $docs);
-        $this->assertStringContainsString('Laravel 13 cannot be installed on PHP 8.2', $docs);
-        $this->assertStringContainsString('ماتریس GitHub Actions برای تست این نسخه‌ها', $docs);
-        $this->assertStringContainsString('Testbench را به‌عنوان dependency runtime نصب نمی‌کنند', $docs);
+        foreach ([
+            'Laravel 12 حداقل نسخه‌ی Laravel پشتیبانی‌شده است',
+            'پشتیبانی Laravel 11 عمدا حذف شده است',
+            'Laravel 12 یا Laravel 13 لازم است',
+            'Laravel 13 به PHP 8.3 یا جدیدتر نیاز دارد',
+            'مصرف‌کننده‌های Laravel 12 می‌توانند از PHP 8.2 استفاده کنند',
+            'Testbench فقط dependency توسعه است',
+            'اپلیکیشن‌ها Testbench را به‌عنوان package runtime نصب نمی‌کنند',
+        ] as $expected) {
+            $this->assertStringContainsString($expected, $docs);
+        }
+
+        $this->assertStringContainsString('Laravel 11 applications must remain on the last Laravel-11-compatible package release', $docs);
+        $this->assertStringContainsString('composer require zarbinco/laravel-vandar:^0.4', $docs);
     }
 
     /**
@@ -198,6 +264,13 @@ final class PackageCompatibilityContractTest extends TestCase
         $parts = preg_split('/\s*\|\s*/', $constraint) ?: [];
 
         $this->assertContains($major, $parts, "{$package} must declare {$major}");
+    }
+
+    private function assertDoesNotContainConstraintMajor(string $major, string $constraint, string $package): void
+    {
+        $parts = preg_split('/\s*\|\s*/', $constraint) ?: [];
+
+        $this->assertNotContains($major, $parts, "{$package} must not declare {$major}");
     }
 
     /**
@@ -276,17 +349,57 @@ final class PackageCompatibilityContractTest extends TestCase
     /**
      * @param  array<string, mixed>  $job
      */
-    private function assertJobRunContains(array $job, string $needle): void
+    private function assertStepUses(array $job, string $expected): void
     {
-        $this->assertStringContainsString($needle, implode("\n", $this->jobRuns($job)));
+        $this->assertTrue(
+            $this->hasStepUsing($job, $expected),
+            "Job must use {$expected}",
+        );
     }
 
     /**
      * @param  array<string, mixed>  $job
      */
-    private function assertJobRunNotContains(array $job, string $needle): void
+    private function hasStepUsing(array $job, string $expected): bool
     {
-        $this->assertStringNotContainsString($needle, implode("\n", $this->jobRuns($job)));
+        foreach (($job['steps'] ?? []) as $step) {
+            if (($step['uses'] ?? '') === $expected) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private function assertUploadArtifactNamesAreUnique(): void
+    {
+        $names = [];
+
+        foreach (($this->workflow()['jobs'] ?? []) as $job) {
+            if (! is_array($job)) {
+                continue;
+            }
+
+            foreach (($job['steps'] ?? []) as $step) {
+                if (($step['uses'] ?? '') !== 'actions/upload-artifact@v6') {
+                    continue;
+                }
+
+                $name = $step['with']['name'] ?? null;
+
+                $this->assertIsString($name);
+                $this->assertNotContains($name, $names, "Artifact name {$name} must be unique");
+                $names[] = $name;
+            }
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $job
+     */
+    private function assertJobRunContains(array $job, string $needle): void
+    {
+        $this->assertStringContainsString($needle, implode("\n", $this->jobRuns($job)));
     }
 
     /**

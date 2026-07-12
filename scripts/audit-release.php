@@ -89,6 +89,45 @@ if (is_array($composer)) {
         ? $pass('composer ci includes public API audit')
         : $fail('composer ci includes public API audit');
 
+    foreach ([
+        'illuminate/cache',
+        'illuminate/console',
+        'illuminate/contracts',
+        'illuminate/encryption',
+        'illuminate/http',
+        'illuminate/support',
+    ] as $illuminatePackage) {
+        $constraint = (string) ($composer['require'][$illuminatePackage] ?? '');
+        $parts = preg_split('/\s*\|\s*/', $constraint) ?: [];
+
+        in_array('^12.0', $parts, true)
+            ? $pass("{$illuminatePackage} supports Laravel 12")
+            : $fail("{$illuminatePackage} supports Laravel 12");
+
+        in_array('^13.0', $parts, true)
+            ? $pass("{$illuminatePackage} supports Laravel 13")
+            : $fail("{$illuminatePackage} supports Laravel 13");
+
+        in_array('^11.0', $parts, true)
+            ? $fail("{$illuminatePackage} does not support Laravel 11")
+            : $pass("{$illuminatePackage} does not support Laravel 11");
+    }
+
+    $testbenchConstraint = (string) ($composer['require-dev']['orchestra/testbench'] ?? '');
+    $testbenchParts = preg_split('/\s*\|\s*/', $testbenchConstraint) ?: [];
+
+    in_array('^10.0', $testbenchParts, true)
+        ? $pass('orchestra/testbench supports Testbench 10')
+        : $fail('orchestra/testbench supports Testbench 10');
+
+    in_array('^11.0', $testbenchParts, true)
+        ? $pass('orchestra/testbench supports Testbench 11')
+        : $fail('orchestra/testbench supports Testbench 11');
+
+    in_array('^9.0', $testbenchParts, true)
+        ? $fail('orchestra/testbench does not support Testbench 9')
+        : $pass('orchestra/testbench does not support Testbench 9');
+
     is_file($path('scripts/audit-release.php'))
         ? $pass('composer audit:release target exists')
         : $fail('composer audit:release target exists');
@@ -178,6 +217,10 @@ foreach ([
     'docs/fa/README.md links compatibility policy' => ['docs/fa/README.md', 'backward-compatibility.md'],
     'English compatibility policy documents public API audit' => ['docs/en/backward-compatibility.md', 'Public API compatibility is checked automatically'],
     'Persian compatibility policy documents public API audit' => ['docs/fa/backward-compatibility.md', 'سازگاری API عمومی به‌صورت خودکار بررسی می‌شود'],
+    'README.md documents Laravel 12 minimum' => ['README.md', 'Laravel 12 is now the minimum supported Laravel version'],
+    'README.fa.md documents Laravel 12 minimum' => ['README.fa.md', 'Laravel 12 حداقل نسخه‌ی Laravel پشتیبانی‌شده است'],
+    'English docs document Testbench runtime boundary' => ['docs/en/README.md', 'Applications do not install Testbench as a runtime package'],
+    'Persian docs document Testbench runtime boundary' => ['docs/fa/README.md', 'اپلیکیشن‌ها Testbench را به‌عنوان package runtime نصب نمی‌کنند'],
     'README.md keeps secure SDK subtitle' => ['README.md', 'A structured, secure, and Laravel-native integration with Vandar APIs.'],
     'README.fa.md keeps secure SDK subtitle' => ['README.fa.md', 'یکپارچه‌سازی ساختاریافته، امن و سازگار با معماری Laravel برای APIهای وندار'],
     'README.md identifies Zarbin company' => ['README.md', 'Zarbin ITD Company'],
@@ -242,6 +285,29 @@ foreach ($publicPositioningFiles as $file) {
 }
 
 $pass('public documentation and metadata avoid unsupported positioning claims');
+
+foreach ([
+    'README.md',
+    'README.fa.md',
+    'docs/en/README.md',
+    'docs/fa/README.md',
+    'CONTRIBUTING.md',
+    'UPGRADE.md',
+] as $compatibilityFile) {
+    if (! is_file($path($compatibilityFile))) {
+        continue;
+    }
+
+    $contents = (string) file_get_contents($path($compatibilityFile));
+
+    preg_match('/^\|\s*11\s*\|/m', $contents) === 1
+        ? $fail("Laravel 11 compatibility table row is absent from {$compatibilityFile}")
+        : $pass("Laravel 11 compatibility table row is absent from {$compatibilityFile}");
+
+    preg_match('/^\|\s*9\s*\|/m', $contents) === 1
+        ? $fail("Testbench 9 compatibility table row is absent from {$compatibilityFile}")
+        : $pass("Testbench 9 compatibility table row is absent from {$compatibilityFile}");
+}
 
 $internalNotesFile = 'REVIEW'.'_NOTES.md';
 $trackedFiles = trackedFiles($root);

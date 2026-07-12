@@ -11,17 +11,18 @@ The SDK helps Laravel applications send Vandar API requests, receive structured 
 
 ## Compatibility
 
-| Laravel | Testbench configured in CI | Supported PHP |
-| ------- | ----------------------------: | ------------- |
-| 11 | 9 | 8.2–8.4 |
-| 12 | 10 | 8.2–8.5 |
-| 13 | 11 | 8.3–8.5 |
+| Laravel | Testbench used in package CI | Supported PHP |
+| ------- | ---------------------------: | ------------- |
+| 12      |                           10 | 8.2–8.5       |
+| 13      |                           11 | 8.3–8.5       |
 
-The package declares support for Laravel 11, Laravel 12, and Laravel 13. The GitHub Actions matrix is configured to test those framework lines with Testbench 9, Testbench 10, and Testbench 11 respectively.
+Laravel 12 is now the minimum supported Laravel version. Laravel 11 support was intentionally removed for the next minor release, recommended as `v0.5.0`. Laravel 12 or Laravel 13 is required for new unrestricted installs of this release line.
 
-The Testbench column describes package development and CI. Consuming Laravel applications do not install Testbench as a runtime dependency, and Composer selects compatible framework packages according to the application's PHP and Laravel versions.
+Testbench is a development dependency only. Applications do not install Testbench as a runtime package, and Composer selects compatible framework packages according to the application's PHP and Laravel versions.
 
-Laravel 13 requires PHP 8.3 or newer. Laravel 13 cannot be installed on PHP 8.2. Adding Testbench 11 to package development dependencies does not require application code changes.
+Laravel 13 requires PHP 8.3 or newer. Laravel 13 cannot be installed on PHP 8.2. Laravel 12 consumers can continue using PHP 8.2.
+
+Laravel 11 applications must remain on the last Laravel-11-compatible package release, for example `composer require zarbinco/laravel-vandar:^0.4`, until the application upgrades to Laravel 12 or Laravel 13. Existing Laravel 11 installations do not fail immediately merely because a new package release exists, but their next unrestricted Composer update must not install this incompatible release.
 
 ## Start Here
 

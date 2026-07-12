@@ -5,7 +5,7 @@ declare(strict_types=1);
 return [
     'Zarbinco\\LaravelVandar\\DTO\\IpgSendData' => [
         'amount' => [
-            'type' => 'string|int',
+            'type' => 'int|string',
             'visibility' => 'public',
             'readonly' => true,
         ],
@@ -15,7 +15,7 @@ return [
             'readonly' => true,
         ],
         'factorNumber' => [
-            'type' => 'string|int|null',
+            'type' => 'int|string|null',
             'visibility' => 'public',
             'readonly' => true,
         ],
@@ -37,7 +37,7 @@ return [
             'readonly' => true,
         ],
         'amount' => [
-            'type' => 'string|int',
+            'type' => 'int|string',
             'visibility' => 'public',
             'readonly' => true,
         ],
@@ -54,7 +54,7 @@ return [
     ],
     'Zarbinco\\LaravelVandar\\DTO\\RefundCreateData' => [
         'amount' => [
-            'type' => 'string|int|null',
+            'type' => 'int|string|null',
             'visibility' => 'public',
             'readonly' => true,
         ],

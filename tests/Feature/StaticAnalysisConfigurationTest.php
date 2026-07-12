@@ -132,6 +132,42 @@ final class StaticAnalysisConfigurationTest extends TestCase
         );
     }
 
+    public function test_compatibility_policy_keeps_laravel_twelve_as_minimum_supported_framework(): void
+    {
+        $composer = json_decode($this->readProjectFile('composer.json'), true, 512, JSON_THROW_ON_ERROR);
+        $workflow = Yaml::parse($this->readProjectFile('.github/workflows/tests.yml'));
+
+        $this->assertIsArray($composer);
+
+        foreach ($composer['require'] ?? [] as $package => $constraint) {
+            if (! str_starts_with((string) $package, 'illuminate/')) {
+                continue;
+            }
+
+            $parts = preg_split('/\s*\|\s*/', (string) $constraint) ?: [];
+
+            $this->assertNotContains('^11.0', $parts, "{$package} must not allow Laravel 11");
+            $this->assertContains('^12.0', $parts, "{$package} must allow Laravel 12");
+            $this->assertContains('^13.0', $parts, "{$package} must allow Laravel 13");
+        }
+
+        $testbenchParts = preg_split('/\s*\|\s*/', (string) ($composer['require-dev']['orchestra/testbench'] ?? '')) ?: [];
+
+        $this->assertNotContains('^9.0', $testbenchParts);
+        $this->assertContains('^10.0', $testbenchParts);
+        $this->assertContains('^11.0', $testbenchParts);
+
+        $this->assertIsArray($workflow);
+        $matrix = $workflow['jobs']['compatibility']['strategy']['matrix']['include'] ?? [];
+        $this->assertIsArray($matrix);
+
+        foreach ($matrix as $row) {
+            $this->assertIsArray($row);
+            $this->assertNotSame('11', (string) ($row['laravel'] ?? ''));
+            $this->assertNotSame('9', (string) ($row['testbench'] ?? ''));
+        }
+    }
+
     /**
      * @param  array<int, mixed>  $paths
      */
