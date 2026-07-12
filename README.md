@@ -84,6 +84,20 @@ The package is in active pre-1.0 development. Current repository evidence includ
 
 Because this is a financial API SDK, consuming applications should review the endpoint support matrix and safety guidance before each upgrade.
 
+## Compatibility
+
+| Laravel | Testbench configured in CI | Supported PHP |
+| ------- | ----------------------------: | ------------- |
+| 11 | 9 | 8.2–8.4 |
+| 12 | 10 | 8.2–8.5 |
+| 13 | 11 | 8.3–8.5 |
+
+The package declares support for Laravel 11, Laravel 12, and Laravel 13. The GitHub Actions matrix is configured to test those framework lines with Testbench 9, Testbench 10, and Testbench 11 respectively.
+
+The Testbench column applies to package development and CI only. Consuming applications do not install Testbench as a runtime dependency. Composer selects compatible dependencies according to the application's PHP and Laravel versions.
+
+Laravel 13 requires PHP 8.3 or newer; Laravel 13 cannot be installed on PHP 8.2. No application code changes are required merely because Testbench 11 is allowed in `require-dev`.
+
 ## Quick Start
 
 Install the package with Composer:

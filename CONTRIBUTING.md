@@ -21,6 +21,18 @@ composer ci
 
 `composer ci` runs strict Composer validation, Pint format checks, PHPStan/Larastan, PHPUnit, and the release audit. The GitHub lowest-dependency job focuses on runtime/test compatibility and skips dev-tool-only checks such as formatting and static analysis.
 
+## Compatibility Checks
+
+The GitHub workflow defines explicit Laravel, Testbench, and PHP combinations for supported development environments:
+
+| Laravel | Testbench configured in CI | Supported PHP |
+| ------- | ----------------------------: | ------------- |
+| 11 | 9 | 8.2–8.4 |
+| 12 | 10 | 8.2–8.5 |
+| 13 | 11 | 8.3–8.5 |
+
+Testbench is a package development dependency, not a runtime dependency for consuming applications. Laravel 13 requires PHP 8.3 or newer, so PHP 8.2 is intentionally absent from the Laravel 13 matrix.
+
 ## Pull Requests
 
 - Keep the package SDK-first and app-agnostic.

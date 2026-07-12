@@ -6,6 +6,20 @@ This guide highlights compatibility and safety notes for early `zarbinco/laravel
 
 Pre-1.0 releases may add resources, tighten safety defaults, or expand documentation before the package reaches a stable API promise. Review `CHANGELOG.md`, rerun your package tests with `Vandar::fake()`, and re-check production payment flows before upgrading.
 
+### Laravel compatibility
+
+| Laravel | Testbench configured in CI | Supported PHP |
+| ------- | ----------------------------: | ------------- |
+| 11 | 9 | 8.2–8.4 |
+| 12 | 10 | 8.2–8.5 |
+| 13 | 11 | 8.3–8.5 |
+
+The package declares support for Laravel 11, Laravel 12, and Laravel 13. The GitHub Actions matrix is configured to test those framework lines with Testbench 9, Testbench 10, and Testbench 11 respectively.
+
+The Testbench column applies to package development and CI only. Consuming applications do not install Testbench as a runtime dependency. Composer selects compatible dependencies according to the application's PHP and Laravel versions.
+
+Laravel 13 requires PHP 8.3 or newer and cannot be installed on PHP 8.2. No application code changes are required merely because Testbench 11 is allowed in package development dependencies.
+
 ### IPG callback safety
 
 `callbackSucceeded()` is deprecated for final payment decisions. It only reflects raw callback status and must not be used to mark invoices or orders as paid.

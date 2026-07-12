@@ -5,15 +5,50 @@ on:
   pull_request:
 
 jobs:
-  quality:
+  compatibility:
     runs-on: ubuntu-latest
 
     strategy:
       fail-fast: false
       matrix:
-        php: ['8.2', '8.3', '8.4']
+        include:
+          - laravel: 11
+            testbench: 9
+            php: '8.2'
+          - laravel: 11
+            testbench: 9
+            php: '8.3'
+          - laravel: 11
+            testbench: 9
+            php: '8.4'
+          - laravel: 12
+            testbench: 10
+            php: '8.2'
+          - laravel: 12
+            testbench: 10
+            php: '8.3'
+          - laravel: 12
+            testbench: 10
+            php: '8.4'
+          - laravel: 12
+            testbench: 10
+            php: '8.5'
+          - laravel: 13
+            testbench: 11
+            php: '8.3'
+          - laravel: 13
+            testbench: 11
+            php: '8.4'
+          - laravel: 13
+            testbench: 11
+            php: '8.5'
 
-    name: PHP ${{ matrix.php }} / stable quality gate
+    name: Laravel ${{ matrix.laravel }} / Testbench ${{ matrix.testbench }} / PHP ${{ matrix.php }}
+
+    env:
+      EXPECTED_LARAVEL_MAJOR: ${{ matrix.laravel }}
+      EXPECTED_TESTBENCH_MAJOR: ${{ matrix.testbench }}
+      TESTBENCH_MAJOR: ${{ matrix.testbench }}
 
     steps:
       - name: Checkout
@@ -24,27 +59,154 @@ jobs:
         with:
           php-version: ${{ matrix.php }}
           coverage: none
-          tools: composer:v2
+          tools: composer:2.10
 
       - name: Cache Composer packages
         uses: actions/cache@v4
         with:
           path: ~/.composer/cache/files
-          key: ${{ runner.os }}-php-${{ matrix.php }}-stable-composer-${{ hashFiles('composer.json') }}
+          key: ${{ runner.os }}-php-${{ matrix.php }}-laravel-${{ matrix.laravel }}-testbench-${{ matrix.testbench }}-composer-${{ hashFiles('composer.json') }}
           restore-keys: |
-            ${{ runner.os }}-php-${{ matrix.php }}-stable-composer-
+            ${{ runner.os }}-php-${{ matrix.php }}-laravel-${{ matrix.laravel }}-testbench-${{ matrix.testbench }}-composer-
             ${{ runner.os }}-php-${{ matrix.php }}-composer-
 
-      - name: Install Dependencies
-        run: composer update --prefer-stable --prefer-dist --no-interaction --no-progress
+      - name: Validate Composer
+        run: composer validate --strict
 
-      - name: Run Quality Gate
-        run: composer ci
+      - name: Install Dependencies
+        run: |
+          composer update \
+            --with="orchestra/testbench:^${TESTBENCH_MAJOR}.0" \
+            --prefer-stable \
+            --prefer-dist \
+            --no-interaction \
+            --no-progress
+
+      - name: Assert Resolved Versions
+        run: |
+          php -r '
+          require "vendor/autoload.php";
+
+          $expectedLaravel = getenv("EXPECTED_LARAVEL_MAJOR").".";
+          $expectedTestbench = getenv("EXPECTED_TESTBENCH_MAJOR").".";
+
+          $laravel = Composer\InstalledVersions::getVersion("laravel/framework");
+          $testbench = Composer\InstalledVersions::getVersion("orchestra/testbench");
+
+          if (
+              ! is_string($laravel)
+              || ! str_starts_with($laravel, $expectedLaravel)
+              || ! is_string($testbench)
+              || ! str_starts_with($testbench, $expectedTestbench)
+          ) {
+              fwrite(
+                  STDERR,
+                  "Unexpected compatibility resolution: Laravel {$laravel}, Testbench {$testbench}\n"
+              );
+
+              exit(1);
+          }
+
+          echo "Resolved Laravel {$laravel} with Testbench {$testbench}\n";
+          '
+
+      - name: Run Tests
+        run: composer test
+
+  quality:
+    runs-on: ubuntu-latest
+
+    name: Laravel 13 / Testbench 11 / PHP 8.4 / quality
+
+    env:
+      EXPECTED_LARAVEL_MAJOR: 13
+      EXPECTED_TESTBENCH_MAJOR: 11
+      TESTBENCH_MAJOR: 11
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+          tools: composer:2.10
+
+      - name: Cache Composer packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.composer/cache/files
+          key: ${{ runner.os }}-php-8.4-laravel-13-testbench-11-quality-composer-${{ hashFiles('composer.json') }}
+          restore-keys: |
+            ${{ runner.os }}-php-8.4-laravel-13-testbench-11-quality-composer-
+            ${{ runner.os }}-php-8.4-composer-
+
+      - name: Validate Composer
+        run: composer validate --strict
+
+      - name: Install Dependencies
+        run: |
+          composer update \
+            --with="orchestra/testbench:^${TESTBENCH_MAJOR}.0" \
+            --prefer-stable \
+            --prefer-dist \
+            --no-interaction \
+            --no-progress
+
+      - name: Assert Resolved Versions
+        run: |
+          php -r '
+          require "vendor/autoload.php";
+
+          $expectedLaravel = getenv("EXPECTED_LARAVEL_MAJOR").".";
+          $expectedTestbench = getenv("EXPECTED_TESTBENCH_MAJOR").".";
+
+          $laravel = Composer\InstalledVersions::getVersion("laravel/framework");
+          $testbench = Composer\InstalledVersions::getVersion("orchestra/testbench");
+
+          if (
+              ! is_string($laravel)
+              || ! str_starts_with($laravel, $expectedLaravel)
+              || ! is_string($testbench)
+              || ! str_starts_with($testbench, $expectedTestbench)
+          ) {
+              fwrite(
+                  STDERR,
+                  "Unexpected compatibility resolution: Laravel {$laravel}, Testbench {$testbench}\n"
+              );
+
+              exit(1);
+          }
+
+          echo "Resolved Laravel {$laravel} with Testbench {$testbench}\n";
+          '
+
+      - name: Run Composer Audit
+        run: composer audit --locked
+
+      - name: Run Pint
+        run: vendor/bin/pint --test
+
+      - name: Run PHPStan
+        run: vendor/bin/phpstan analyse --memory-limit=1G
+
+      - name: Run Release Audit
+        run: php scripts/audit-release.php
+
+      - name: Check Diff
+        run: git diff --check
 
   lowest-dependencies:
     runs-on: ubuntu-latest
 
-    name: PHP 8.2 / lowest dependencies
+    name: Laravel 11 / Testbench 9 / PHP 8.2 / lowest dependencies
+
+    env:
+      EXPECTED_LARAVEL_MAJOR: 11
+      EXPECTED_TESTBENCH_MAJOR: 9
+      TESTBENCH_MAJOR: 9
 
     steps:
       - name: Checkout
@@ -55,25 +217,154 @@ jobs:
         with:
           php-version: '8.2'
           coverage: none
-          tools: composer:v2
+          tools: composer:2.10
 
       - name: Cache Composer packages
         uses: actions/cache@v4
         with:
           path: ~/.composer/cache/files
-          key: ${{ runner.os }}-php-8.2-lowest-composer-${{ hashFiles('composer.json') }}
+          key: ${{ runner.os }}-php-8.2-laravel-11-testbench-9-lowest-composer-${{ hashFiles('composer.json') }}
           restore-keys: |
-            ${{ runner.os }}-php-8.2-lowest-composer-
+            ${{ runner.os }}-php-8.2-laravel-11-testbench-9-lowest-composer-
             ${{ runner.os }}-php-8.2-composer-
 
       - name: Validate Composer
         run: composer validate --strict
 
+      # This exception applies only to the isolated lowest-dependency compatibility job.
+      # It is not a production dependency recommendation; malware blocking remains enabled.
+      # Normal CI jobs retain Composer's default security blocking.
+      - name: Allow advisory-affected minimum versions for compatibility testing
+        run: composer config --global policy.advisories.block false
+
       - name: Install Lowest Dependencies
-        run: composer update --prefer-lowest --prefer-stable --prefer-dist --no-interaction --no-progress
+        run: |
+          composer update \
+            --with="orchestra/testbench:^${TESTBENCH_MAJOR}.0" \
+            --prefer-lowest \
+            --prefer-stable \
+            --prefer-dist \
+            --no-interaction \
+            --no-progress
+
+      - name: Assert Resolved Versions
+        run: |
+          php -r '
+          require "vendor/autoload.php";
+
+          $expectedLaravel = getenv("EXPECTED_LARAVEL_MAJOR").".";
+          $expectedTestbench = getenv("EXPECTED_TESTBENCH_MAJOR").".";
+
+          $laravel = Composer\InstalledVersions::getVersion("laravel/framework");
+          $testbench = Composer\InstalledVersions::getVersion("orchestra/testbench");
+
+          if (
+              ! is_string($laravel)
+              || ! str_starts_with($laravel, $expectedLaravel)
+              || ! is_string($testbench)
+              || ! str_starts_with($testbench, $expectedTestbench)
+          ) {
+              fwrite(
+                  STDERR,
+                  "Unexpected compatibility resolution: Laravel {$laravel}, Testbench {$testbench}\n"
+              );
+
+              exit(1);
+          }
+
+          echo "Resolved Laravel {$laravel} with Testbench {$testbench}\n";
+          '
+
+      - name: Report lowest-dependency advisories
+        run: composer audit --locked --no-dev || true
 
       - name: Run Tests
         run: composer test
 
       - name: Run Release Audit
-        run: composer release:audit
+        run: php scripts/audit-release.php
+
+  coverage:
+    runs-on: ubuntu-latest
+
+    name: Laravel 13 / Testbench 11 / PHP 8.4 / coverage
+
+    env:
+      EXPECTED_LARAVEL_MAJOR: 13
+      EXPECTED_TESTBENCH_MAJOR: 11
+      TESTBENCH_MAJOR: 11
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: pcov
+          tools: composer:2.10
+
+      - name: Cache Composer packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.composer/cache/files
+          key: ${{ runner.os }}-php-8.4-laravel-13-testbench-11-coverage-composer-${{ hashFiles('composer.json') }}
+          restore-keys: |
+            ${{ runner.os }}-php-8.4-laravel-13-testbench-11-coverage-composer-
+            ${{ runner.os }}-php-8.4-composer-
+
+      - name: Validate Composer
+        run: composer validate --strict
+
+      - name: Install Dependencies
+        run: |
+          composer update \
+            --with="orchestra/testbench:^${TESTBENCH_MAJOR}.0" \
+            --prefer-stable \
+            --prefer-dist \
+            --no-interaction \
+            --no-progress
+
+      - name: Assert Resolved Versions
+        run: |
+          php -r '
+          require "vendor/autoload.php";
+
+          $expectedLaravel = getenv("EXPECTED_LARAVEL_MAJOR").".";
+          $expectedTestbench = getenv("EXPECTED_TESTBENCH_MAJOR").".";
+
+          $laravel = Composer\InstalledVersions::getVersion("laravel/framework");
+          $testbench = Composer\InstalledVersions::getVersion("orchestra/testbench");
+
+          if (
+              ! is_string($laravel)
+              || ! str_starts_with($laravel, $expectedLaravel)
+              || ! is_string($testbench)
+              || ! str_starts_with($testbench, $expectedTestbench)
+          ) {
+              fwrite(
+                  STDERR,
+                  "Unexpected compatibility resolution: Laravel {$laravel}, Testbench {$testbench}\n"
+              );
+
+              exit(1);
+          }
+
+          echo "Resolved Laravel {$laravel} with Testbench {$testbench}\n";
+          '
+
+      - name: Run Coverage Smoke
+        run: |
+          mkdir -p build/coverage
+          vendor/bin/phpunit \
+            --coverage-text \
+            --coverage-clover=build/coverage/clover.xml
+          test -s build/coverage/clover.xml
+
+      - name: Upload Coverage Smoke Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-clover-laravel-13-php-8.4
+          path: build/coverage/clover.xml
+          if-no-files-found: error
