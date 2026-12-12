@@ -64,6 +64,10 @@ jobs:
       - name: Validate Composer
         run: composer validate --strict
 
+      - name: Exclude Pint from PHP 8.2 test dependencies
+        if: matrix.php == '8.2'
+        run: composer remove --dev --no-update --no-interaction laravel/pint
+
       - name: Install Dependencies
         run: |
           composer update \
@@ -237,6 +241,9 @@ jobs:
 
       - name: Validate Composer
         run: composer validate --strict
+
+      - name: Exclude Pint from PHP 8.2 test dependencies
+        run: composer remove --dev --no-update --no-interaction laravel/pint
 
       - name: Install Lowest Dependencies
         run: |
