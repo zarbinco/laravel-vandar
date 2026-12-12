@@ -4,13 +4,16 @@ declare(strict_types=1);
 
 namespace Zarbinco\LaravelVandar\Token;
 
+use Illuminate\Cache\ArrayStore;
 use Illuminate\Contracts\Cache\Repository as CacheRepository;
 use Illuminate\Contracts\Config\Repository as ConfigRepository;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Contracts\Encryption\StringEncrypter;
 use JsonException;
+use SensitiveParameter;
 use Zarbinco\LaravelVandar\Contracts\TokenStore;
 use Zarbinco\LaravelVandar\DTO\TokenSet;
+use Zarbinco\LaravelVandar\Exceptions\VandarTokenException;
 
 final class CacheTokenStore implements TokenStore
 {
@@ -45,14 +48,11 @@ final class CacheTokenStore implements TokenStore
         return $this->fallbackTokens(persist: $this->shouldPersistConfigFallbackToCache());
     }
 
-    public function save(TokenSet $tokens): void
+    public function save(#[SensitiveParameter] TokenSet $tokens): void
     {
-        $payload = $tokens->toArray();
-        $value = $this->shouldEncryptCache()
-            ? $this->encrypter->encryptString(json_encode($payload, JSON_THROW_ON_ERROR))
-            : $payload;
-
-        $this->cache->put($this->cacheKey(), $value, $this->cacheTtlSeconds());
+        if (! $this->cache->put($this->cacheKey(), $this->cacheValue($tokens), $this->cacheTtlSeconds())) {
+            throw new VandarTokenException('Unable to write the Vandar token cache.');
+        }
     }
 
     public function clear(): void
@@ -101,11 +101,40 @@ final class CacheTokenStore implements TokenStore
             $this->accessTokenExpiresAt(),
         );
 
-        if ($persist && $tokens !== null) {
-            $this->save($tokens);
+        if ($persist && $tokens !== null && $this->canSeedFallback()) {
+            // A concurrent refresh may populate the cache between the read and fallback write.
+            if (! $this->cache->add($this->cacheKey(), $this->cacheValue($tokens), $this->cacheTtlSeconds())) {
+                $payload = $this->cachedPayload();
+
+                if ($payload !== null) {
+                    try {
+                        return TokenSet::fromArray($payload);
+                    } catch (\Throwable) {
+                        return $tokens;
+                    }
+                }
+            }
         }
 
         return $tokens;
+    }
+
+    /** @return array<string, mixed>|string */
+    private function cacheValue(#[SensitiveParameter] TokenSet $tokens): array|string
+    {
+        $payload = $tokens->toArray();
+
+        return $this->shouldEncryptCache()
+            ? $this->encrypter->encryptString(json_encode($payload, JSON_THROW_ON_ERROR))
+            : $payload;
+    }
+
+    private function canSeedFallback(): bool
+    {
+        $store = $this->cache->getStore();
+
+        // Repository::add falls back to a read followed by a write when the driver has no native add.
+        return $store instanceof ArrayStore || is_callable([$store, 'add']);
     }
 
     private function configToken(string $key): ?string

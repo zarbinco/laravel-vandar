@@ -38,26 +38,21 @@ VANDAR_LOGGING_ENABLED=false
 VANDAR_RETRY_MONEY_MOVING_REQUESTS=false
 ```
 
-token storeهای پشتیبانی‌شده `config`، `cache` و `custom` هستند. برای production، مخصوصا وقتی چند سرور دارید، بهتر است `VANDAR_TOKEN_STORE=cache` را روی cache مشترک مثل Redis قرار دهید تا tokenهای refresh شده و lockها بین همه‌ی workerها مشترک باشند.
+پکیج از token storeهای `config`، `cache` و `custom` پشتیبانی می‌کند. راهنمای قفل مشترک، اتصال به مخزن سفارشی و رسیدگی به خطاها در [تمدید توکن در محیط عملیاتی](token-refresh.md) آمده است.
 
-`VANDAR_AUTO_REFRESH` به‌صورت پیش‌فرض `false` است. اگر آن را `true` کنید، پکیج می‌تواند قبل از ارسال request احراز هویت‌شده، token نزدیک به انقضا را refresh کند. این رفتار نیاز به refresh token معتبر و token store قابل نوشتن دارد. این گزینه به معنی retry کردن همه‌ی requestهای ناموفق نیست و retry خودکار برای عملیات مالی اضافه نمی‌کند.
+`VANDAR_AUTO_REFRESH` به‌صورت پیش‌فرض `false` است. با فعال کردن آن، پکیج می‌تواند توکن دسترسی نزدیک به انقضا را پیش از ارسال درخواست احراز هویت‌شده تمدید کند. این قابلیت به توکن تمدید معتبر و مخزن توکن قابل‌نوشتن نیاز دارد.
 
 `VANDAR_FAIL_FAST_WITHOUT_TOKEN=false` رفتار قبلی را حفظ می‌کند؛ یعنی اگر token قابل استفاده وجود نداشته باشد، request احراز هویت‌شده ممکن است بدون header احراز هویت ارسال شود. اگر این گزینه `true` شود، request احراز هویت‌شده بدون access token قابل استفاده قبل از network I/O با exception مخصوص token متوقف می‌شود. requestهایی که با `auth: false` ارسال می‌شوند تحت تأثیر این گزینه نیستند.
 
 `VANDAR_WRAP_UNEXPECTED_EXCEPTIONS=true` رفتار قبلی wrapping exceptionهای غیرمنتظره را نگه می‌دارد. اگر آن را `false` کنید، exceptionهای برنامه‌نویسی یا application با type اصلی خودشان بیرون می‌آیند. خطاهای شناخته‌شده‌ی HTTP client مثل connection failure یا تمام شدن retryهای Laravel همچنان به exceptionهای request مربوط به پکیج تبدیل می‌شوند.
 
-`VANDAR_RETRY_SAFE_REQUESTS_AFTER_UNAUTHORIZED=false` باعث می‌شود recovery بعد از response دقیق `401` به‌صورت پیش‌فرض خاموش بماند. وقتی فعال شود، فقط methodهای safe مثل `GET`، `HEAD` و `OPTIONS` که احراز هویت‌شده هستند و `allowRetry: true` دارند، می‌توانند بعد از یک refresh اجباری token فقط یک بار replay شوند. اگر retry عمومی HTTP هم فعال باشد، اولین `401` برای همین مسیر refresh اجباری نگه داشته می‌شود تا token ردشده قبل از refresh دوباره ارسال نشود. retry عمومی برای responseهای موقت غیر `401` همچنان فعال می‌ماند. requestهای unsafe و مالی بعد از `401` replay نمی‌شوند؛ این گزینه جایگزین idempotency یا reconciliation تراکنش نیست.
+گزینهٔ `VANDAR_RETRY_SAFE_REQUESTS_AFTER_UNAUTHORIZED` به‌صورت پیش‌فرض `false` است. با فعال کردن آن، فقط درخواست‌های احراز هویت‌شدهٔ `GET`، `HEAD` و `OPTIONS` با `allowRetry: true` پس از پاسخ `401` و بازیابی موفق، حداکثر یک بار دوباره فرستاده می‌شوند. پکیج پیش از درخواست تمدید بررسی می‌کند که آیا توکن دسترسی جدیدی برای استفاده در مخزن موجود است. جزئیات در [تمدید توکن در محیط عملیاتی](token-refresh.md) آمده است.
 
 `VANDAR_RETRY_MONEY_MOVING_REQUESTS=true` فقط یک opt-in سراسری برای requestهای unsafe است که خود endpoint هم اجازه‌ی retry داده باشد. این گزینه محافظت endpoint-level را دور نمی‌زند. هر endpoint که با `allowRetry: false` صدا زده شود، بعد از response با status `429` به‌صورت خودکار replay نمی‌شود و همان response rate-limited به اپلیکیشن برمی‌گردد تا اپلیکیشن reconciliation و تصمیم امن بعدی را انجام دهد.
 
-برای production معمولا یکی از این دو مسیر مناسب است:
-
-- cache token store همراه با اجرای زمان‌بندی‌شده‌ی `php artisan vandar:refresh-token`
-- cache token store همراه با `VANDAR_AUTO_REFRESH=true`، فقط بعد از تست کامل در اپلیکیشن خودتان
-
 `VANDAR_ACCESS_TOKEN_EXPIRES_AT` می‌تواند زمان واقعی انقضای access token را با ISO 8601 یا Unix timestamp مشخص کند. اگر مقدار نداشته باشد یا نامعتبر باشد، رفتار قبلی بر اساس `VANDAR_ACCESS_TOKEN_TTL_SECONDS` حفظ می‌شود.
 
-`VANDAR_PERSIST_CONFIG_FALLBACK_TO_CACHE=false` به‌صورت پیش‌فرض خاموش است. اگر با cache token store آن را `true` کنید، tokenهای fallback از config در اولین خواندن داخل cache نوشته می‌شوند و خواندن‌های بعدی از cache استفاده می‌کنند.
+`VANDAR_PERSIST_CONFIG_FALLBACK_TO_CACHE` به‌صورت پیش‌فرض `false` است. اگر با مخزن `cache` آن را فعال کنید، پکیج زمانی توکن‌های پشتیبان تنظیمات را می‌نویسد که کلید مخزن در کش وجود نداشته باشد و درایور بتواند آن را به‌شکل ایمن اضافه کند.
 
 ## استفاده‌ی پایه
 

@@ -28,6 +28,7 @@ Laravel 11 applications must remain on the last Laravel-11-compatible package re
 
 - [Installation and configuration](usage.md#installation)
 - [Usage guide](usage.md)
+- [Token refresh in production](token-refresh.md)
 - [Backward compatibility policy](backward-compatibility.md)
 - [Security notes](security.md)
 - [Testing with fakes](testing.md)
@@ -47,7 +48,7 @@ Laravel 11 applications must remain on the last Laravel-11-compatible package re
 - `VANDAR_FAIL_FAST_WITHOUT_TOKEN=false` preserves existing missing-token request behavior unless explicitly enabled.
 - `VANDAR_WRAP_UNEXPECTED_EXCEPTIONS=true` preserves existing package wrapping for unexpected runtime failures.
 - `VANDAR_RETRY_SAFE_REQUESTS_AFTER_UNAUTHORIZED=false` keeps safe-method `401` replay recovery opt-in.
-- Production token handling should use the cache token store plus the scheduled `vandar:refresh-token` command, or the cache token store plus explicitly enabled auto-refresh after testing.
+- Use a writable token store and a shared refresh lock for production token handling.
 - `VANDAR_ACCESS_TOKEN_EXPIRES_AT` can provide a real expiry timestamp for config fallback tokens.
 - `VANDAR_PERSIST_CONFIG_FALLBACK_TO_CACHE=false` keeps config fallback persistence opt-in.
 - `VANDAR_IBAN_DELETE_ENDPOINT_STYLE=path` keeps the existing IBAN delete endpoint behavior.

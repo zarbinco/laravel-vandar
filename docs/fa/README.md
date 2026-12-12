@@ -27,6 +27,7 @@ Laravel 13 به PHP 8.3 یا جدیدتر نیاز دارد و روی PHP 8.2 ن
 ## از کجا شروع کنم؟
 
 - [راهنمای نصب و استفاده](usage.md)
+- [تمدید توکن در محیط عملیاتی](token-refresh.md)
 - [سیاست سازگاری نسخه‌ها](backward-compatibility.md)
 - [نکات امنیتی](security.md)
 - [تست کردن با fakeها](testing.md)
@@ -46,7 +47,7 @@ Laravel 13 به PHP 8.3 یا جدیدتر نیاز دارد و روی PHP 8.2 ن
 - `VANDAR_FAIL_FAST_WITHOUT_TOKEN=false` رفتار قبلی request بدون token را حفظ می‌کند مگر اینکه خودتان آن را فعال کنید.
 - `VANDAR_WRAP_UNEXPECTED_EXCEPTIONS=true` رفتار قبلی wrapping exceptionهای غیرمنتظره را حفظ می‌کند.
 - `VANDAR_RETRY_SAFE_REQUESTS_AFTER_UNAUTHORIZED=false` recovery بعد از `401` برای methodهای safe را opt-in نگه می‌دارد.
-- برای production بهتر است از cache token store همراه با دستور زمان‌بندی‌شده‌ی `vandar:refresh-token` استفاده کنید، یا بعد از تست در اپلیکیشن خودتان auto-refresh را صریحا فعال کنید.
+- در محیط عملیاتی از مخزن توکن قابل‌نوشتن و قفل مشترک برای تمدید توکن استفاده کنید.
 - `VANDAR_ACCESS_TOKEN_EXPIRES_AT` می‌تواند زمان واقعی انقضای access tokenهای config fallback را مشخص کند.
 - `VANDAR_PERSIST_CONFIG_FALLBACK_TO_CACHE=false` یعنی persist کردن fallback tokenها در cache به‌صورت پیش‌فرض خاموش است.
 - `VANDAR_IBAN_DELETE_ENDPOINT_STYLE=path` رفتار پیش‌فرض و سازگار با نسخه‌های قبلی است.

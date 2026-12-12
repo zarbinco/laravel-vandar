@@ -45,9 +45,9 @@ Package exception context is redacted by the package. Direct response arrays in 
 
 ### Token refresh and rate-limit configuration
 
-Token refresh is lock-protected when the configured cache store supports locks. Tune lock wait, refresh attempts, and retry sleep through the `VANDAR_TOKEN_*` environment values in `config/vandar.php`.
+Token refresh is lock-protected when the configured cache store supports locks. Use a shared atomic-lock backend even with a custom database token store. Set `VANDAR_TOKEN_STRICT_LOCKING=true` to require locking in refresh paths. Route application-owned manual token writes through `TokenManager::withRefreshLock()` so they participate in the same coordination. See [production token refresh and custom stores](docs/en/token-refresh.md).
 
-Per-request token auto-refresh is opt-in with `VANDAR_AUTO_REFRESH=false` by default. Existing applications do not need code changes and may keep using a scheduled `vandar:refresh-token` command. When set to `true`, the package may refresh an expiring token before sending an authenticated request, provided a valid refresh token and writable token store are configured. It does not automatically retry every failed API request.
+Per-request token auto-refresh is opt-in with `VANDAR_AUTO_REFRESH=false` by default. `vandar:refresh-token` keeps its forced-refresh behavior. Schedulers can use `vandar:refresh-token --if-needed` to refresh only when due. Both modes require a writable store when they need to rotate credentials. Applications with custom stores can continue using their existing bindings and encryption.
 
 Env/config fallback tokens remain supported. `VANDAR_ACCESS_TOKEN_EXPIRES_AT` can provide a real expiry timestamp for fallback access tokens, and `VANDAR_PERSIST_CONFIG_FALLBACK_TO_CACHE=false` can be explicitly enabled to seed the cache token store from config fallback tokens on first read. These options are opt-in; existing applications do not need code changes.
 
@@ -65,9 +65,9 @@ If `VANDAR_FAIL_FAST_WITHOUT_TOKEN=true`, authenticated requests without a usabl
 
 If `VANDAR_WRAP_UNEXPECTED_EXCEPTIONS=false`, unexpected application exceptions keep their original type. Known HTTP-client failures, including connection exceptions and exhausted Laravel request retries, remain normalized as package request exceptions.
 
-If `VANDAR_RETRY_SAFE_REQUESTS_AFTER_UNAUTHORIZED=true`, only authenticated safe methods with `allowRetry: true` may force-refresh a token and replay once after an exact `401` response. When generic HTTP retry is enabled too, the package lets that first `401` reach the forced-refresh recovery path instead of resending the rejected token through generic retry. Generic retry remains available for eligible non-`401` transient responses. Unsafe or financial requests are never replayed after `401`, and this option is not a replacement for idempotency or transaction reconciliation.
+If `VANDAR_RETRY_SAFE_REQUESTS_AFTER_UNAUTHORIZED=true`, authenticated safe methods using package credentials and `allowRetry: true` can recover after a `401` by reusing a newer access token or refreshing under the lock. The package sends at most one recovery replay. Generic retry remains available for eligible transient responses on the initial send.
 
-For multi-server production deployments, use a shared Laravel cache store such as Redis with `VANDAR_TOKEN_STORE=cache` so refreshed tokens and refresh locks are shared across workers.
+Refresh errors now report a sanitized reason. Only eligible rate limits and connection failures before connection can be retried remotely. If Vandar may have rotated the token, handle the failure using an application-owned cooldown or administrator recovery workflow. A failed local write after successful rotation can only retry the local write. See [failure handling and uncertain outcomes](docs/en/token-refresh.md#handle-classified-refresh-failures).
 
 ### IBAN delete endpoint strategy
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Zarbinco\LaravelVandar\Http;
 
+use SensitiveParameter;
 use Zarbinco\LaravelVandar\DTO\VandarResponse;
 
 final class VandarClient
@@ -55,7 +56,7 @@ final class VandarClient
     /**
      * @param  array<string, mixed>  $options
      */
-    public function request(string $method, string $base, string $path, array $options = [], bool $auth = true, bool $allowRetry = true): VandarResponse
+    public function request(string $method, string $base, string $path, #[SensitiveParameter] array $options = [], bool $auth = true, bool $allowRetry = true): VandarResponse
     {
         return $this->pendingRequest->send($method, $base, $path, $options, $auth, $allowRetry);
     }

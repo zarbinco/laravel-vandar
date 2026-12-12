@@ -5,8 +5,13 @@ declare(strict_types=1);
 namespace Zarbinco\LaravelVandar\Tests\Unit;
 
 use Carbon\CarbonImmutable;
+use Illuminate\Cache\ArrayStore;
+use Illuminate\Cache\NullStore;
+use Illuminate\Cache\Repository as LaravelCacheRepository;
+use Illuminate\Contracts\Encryption\StringEncrypter;
 use Illuminate\Support\Facades\Cache;
 use Zarbinco\LaravelVandar\DTO\TokenSet;
+use Zarbinco\LaravelVandar\Exceptions\VandarTokenException;
 use Zarbinco\LaravelVandar\Tests\TestCase;
 use Zarbinco\LaravelVandar\Token\CacheTokenStore;
 use Zarbinco\LaravelVandar\Token\ConfigTokenStore;
@@ -116,6 +121,42 @@ final class CacheTokenStoreTest extends TestCase
         $this->assertTrue($expiresAt->equalTo($secondRead->expiresAt));
         $this->assertIsArray($cached);
         $this->assertTrue($expiresAt->equalTo(CarbonImmutable::parse((string) ($cached['expires_at'] ?? ''))));
+    }
+
+    public function test_config_fallback_does_not_replace_tokens_saved_after_the_cache_read(): void
+    {
+        config()->set('vandar.tokens.encrypt_cache', false);
+        config()->set('vandar.tokens.persist_config_fallback_to_cache', true);
+        config()->set('vandar.tokens.access_token', 'fake-config-access-token');
+        config()->set('vandar.tokens.refresh_token', 'fake-config-refresh-token');
+        $cache = new class(new ArrayStore) extends LaravelCacheRepository
+        {
+            /** @param  \UnitEnum|array<array-key, mixed>|string  $key */
+            public function add($key, $value, $ttl = null): bool
+            {
+                $this->put($key, [
+                    'access_token' => 'fake-other-access-token',
+                    'refresh_token' => 'fake-other-refresh-token',
+                ], $ttl);
+
+                return parent::add($key, $value, $ttl);
+            }
+        };
+        $store = new CacheTokenStore($cache, $this->app['config'], $this->app->make(StringEncrypter::class));
+
+        $this->assertSame('fake-other-access-token', $store->tokens()?->accessToken);
+        $this->assertSame('fake-other-refresh-token', $store->refreshToken());
+    }
+
+    public function test_save_reports_when_the_cache_rejects_the_write(): void
+    {
+        $cache = new LaravelCacheRepository(new NullStore);
+        $store = new CacheTokenStore($cache, $this->app['config'], $this->app->make(StringEncrypter::class));
+
+        $this->expectException(VandarTokenException::class);
+        $this->expectExceptionMessage('Unable to write the Vandar token cache.');
+
+        $store->save(new TokenSet('Bearer', 'fake-cache-access-token', 'fake-cache-refresh-token'));
     }
 
     public function test_config_store_does_not_persist_fallback_tokens_to_cache(): void

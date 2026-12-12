@@ -25,6 +25,7 @@ return [
 
         // Use Laravel cache lock when available to avoid concurrent refresh.
         'lock_key' => env('VANDAR_TOKEN_LOCK_KEY', 'vandar.tokens.refresh.lock'),
+        'strict_locking' => env('VANDAR_TOKEN_STRICT_LOCKING', false),
         'lock_seconds' => (int) env('VANDAR_TOKEN_LOCK_SECONDS', 30),
         'lock_wait_seconds' => (int) env('VANDAR_TOKEN_LOCK_WAIT_SECONDS', 5),
         'refresh_attempts' => (int) env('VANDAR_TOKEN_REFRESH_ATTEMPTS', 3),

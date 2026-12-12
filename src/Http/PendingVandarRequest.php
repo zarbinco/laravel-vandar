@@ -13,6 +13,7 @@ use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Log;
 use JsonException;
+use SensitiveParameter;
 use Throwable;
 use Zarbinco\LaravelVandar\DTO\VandarResponse;
 use Zarbinco\LaravelVandar\Exceptions\VandarRequestException;
@@ -45,29 +46,37 @@ final class PendingVandarRequest
     /**
      * @param  array<string, mixed>  $options
      */
-    public function send(string $method, string $base, string $path, array $options = [], bool $auth = true, bool $allowRetry = true): VandarResponse
+    public function send(string $method, string $base, string $path, #[SensitiveParameter] array $options = [], bool $auth = true, bool $allowRetry = true): VandarResponse
     {
         $method = strtoupper($method);
         $url = $this->joinUrl($this->baseUrl($base), $path);
         $sensitivePathSegments = $this->sensitivePathSegmentsFromOptions($options);
         $extraSensitiveKeys = $this->extraSensitiveKeysFromOptions($options);
+        $omitSensitiveExchange = ($options['_omit_sensitive_exchange'] ?? false) === true;
         $options = $this->withoutInternalOptions($options);
         $safeUrl = SensitiveUrlSanitizer::sanitize($url, sensitivePathSegments: $sensitivePathSegments);
-        $vandarResponse = $this->sendOnce($method, $url, $safeUrl, $options, $auth, $allowRetry, $extraSensitiveKeys);
-        $this->logSummary($method, $safeUrl, $options, $vandarResponse, $extraSensitiveKeys);
-
-        if ($this->shouldRecoverUnauthorized($method, $auth, $allowRetry, $vandarResponse)) {
-            $this->app->make(TokenManager::class)->refresh(force: true);
-
-            $vandarResponse = $this->sendOnce($method, $url, $safeUrl, $options, $auth, $allowRetry, $extraSensitiveKeys);
-            $this->logSummary($method, $safeUrl, $options, $vandarResponse, $extraSensitiveKeys);
-        }
+        $recoverUnauthorized = $auth && $allowRetry && $this->isSafeMethod($method)
+            && $this->boolConfig('vandar.tokens.retry_safe_requests_after_unauthorized', false)
+            && ! $this->hasAuthorizationOverride($options);
+        $authorizationHeader = $this->authorizationHeaderForRequest($auth);
+        $vandarResponse = $this->sendOnce($method, $url, $safeUrl, $options, $authorizationHeader, $allowRetry, $recoverUnauthorized, $extraSensitiveKeys);
+        $this->logSummary($method, $safeUrl, $options, $vandarResponse, $extraSensitiveKeys, $omitSensitiveExchange);
 
         if ($this->shouldRetryRateLimited($method, $allowRetry, $vandarResponse)) {
             $this->sleepMilliseconds($this->rateLimitRetryDelayMilliseconds($vandarResponse));
 
-            $vandarResponse = $this->sendOnce($method, $url, $safeUrl, $options, $auth, $allowRetry, $extraSensitiveKeys);
-            $this->logSummary($method, $safeUrl, $options, $vandarResponse, $extraSensitiveKeys);
+            $authorizationHeader = $this->authorizationHeaderForRequest($auth);
+            $vandarResponse = $this->sendOnce($method, $url, $safeUrl, $options, $authorizationHeader, $allowRetry, $recoverUnauthorized, $extraSensitiveKeys);
+            $this->logSummary($method, $safeUrl, $options, $vandarResponse, $extraSensitiveKeys, $omitSensitiveExchange);
+        }
+
+        if ($recoverUnauthorized && $vandarResponse->unauthorized()) {
+            $recoveredHeader = $this->app->make(TokenManager::class)
+                ->refreshAfterUnauthorized($authorizationHeader)
+                ->authorizationHeader();
+
+            $vandarResponse = $this->sendOnce($method, $url, $safeUrl, $options, $recoveredHeader, false, false, $extraSensitiveKeys);
+            $this->logSummary($method, $safeUrl, $options, $vandarResponse, $extraSensitiveKeys, $omitSensitiveExchange);
         }
 
         return $vandarResponse;
@@ -81,9 +90,10 @@ final class PendingVandarRequest
         string $method,
         string $url,
         string $safeUrl,
-        array $options,
-        bool $auth,
+        #[SensitiveParameter] array $options,
+        #[SensitiveParameter] ?string $authorizationHeader,
         bool $allowRetry,
+        bool $recoverUnauthorized,
         array $extraSensitiveKeys,
     ): VandarResponse {
         $request = $this->http
@@ -97,27 +107,14 @@ final class PendingVandarRequest
             $request = $request->retry(
                 $this->intConfig('vandar.http.retry.times', 1),
                 $this->intConfig('vandar.http.retry.sleep_ms', 500),
-                fn (Throwable $exception): bool => ! $this->shouldReserveUnauthorizedForRecovery(
-                    $method,
-                    $auth,
-                    $allowRetry,
-                    $exception,
-                ),
+                static fn (Throwable $exception): bool => ! ($recoverUnauthorized
+                    && $exception instanceof RequestException
+                    && $exception->response->status() === 401),
             );
         }
 
-        if ($auth) {
-            $authorizationHeader = $this->app->make(TokenManager::class)->authorizationHeaderForRequest();
-
-            if ($authorizationHeader !== null) {
-                $request = $request->withHeaders([
-                    'Authorization' => $authorizationHeader,
-                ]);
-            } elseif ($this->boolConfig('vandar.tokens.fail_fast_without_token', false)) {
-                throw new VandarTokenUnavailableException(
-                    'An authenticated Vandar request was attempted, but no usable access token is available.',
-                );
-            }
+        if ($authorizationHeader !== null) {
+            $request = $request->withHeaders(['Authorization' => $authorizationHeader]);
         }
 
         try {
@@ -133,7 +130,7 @@ final class PendingVandarRequest
                 previous: $exception,
             );
         } catch (RequestException $exception) {
-            if ($this->shouldReturnUnauthorizedForRecovery($method, $auth, $allowRetry, $exception)) {
+            if ($recoverUnauthorized && $exception->response->status() === 401) {
                 return $this->toVandarResponse($exception->response);
             }
 
@@ -161,6 +158,35 @@ final class PendingVandarRequest
                 previous: $exception,
             );
         }
+    }
+
+    private function authorizationHeaderForRequest(bool $auth): ?string
+    {
+        if (! $auth) {
+            return null;
+        }
+
+        $header = $this->app->make(TokenManager::class)->authorizationHeaderForRequest();
+
+        if ($header === null && $this->boolConfig('vandar.tokens.fail_fast_without_token', false)) {
+            throw new VandarTokenUnavailableException(
+                'An authenticated Vandar request was attempted, but no usable access token is available.',
+            );
+        }
+
+        return $header;
+    }
+
+    /**
+     * @param  array<string, mixed>  $options
+     */
+    private function hasAuthorizationOverride(array $options): bool
+    {
+        $headers = $options['headers'] ?? null;
+        $auth = $options['auth'] ?? null;
+
+        return (is_array($auth) && $auth !== [])
+            || (is_array($headers) && array_key_exists('authorization', array_change_key_case($headers)));
     }
 
     private function baseUrl(string $base): string
@@ -205,6 +231,7 @@ final class PendingVandarRequest
     {
         unset($options['_sensitive_path_segments']);
         unset($options['_extra_sensitive_keys']);
+        unset($options['_omit_sensitive_exchange']);
 
         return $options;
     }
@@ -279,20 +306,33 @@ final class PendingVandarRequest
      * @param  array<string, mixed>  $options
      * @param  array<int, string>  $extraSensitiveKeys
      */
-    private function logSummary(string $method, string $url, array $options, VandarResponse $response, array $extraSensitiveKeys): void
-    {
+    private function logSummary(
+        string $method,
+        string $url,
+        #[SensitiveParameter] array $options,
+        #[SensitiveParameter] VandarResponse $response,
+        array $extraSensitiveKeys,
+        bool $omitSensitiveExchange,
+    ): void {
         if (! (bool) $this->config->get('vandar.logging.enabled', false)) {
             return;
         }
 
-        Log::debug('Vandar HTTP request', SensitiveDataRedactor::redact([
+        $context = [
             'method' => $method,
             'url' => $url,
             'status' => $response->status(),
-            'payload' => $this->payloadFromOptions($options),
-            'response' => $response->json(),
-            'headers' => $response->headers(),
-        ], $extraSensitiveKeys));
+        ];
+
+        if (! $omitSensitiveExchange) {
+            $context += [
+                'payload' => $this->payloadFromOptions($options),
+                'response' => $response->json(),
+                'headers' => $response->headers(),
+            ];
+        }
+
+        Log::debug('Vandar HTTP request', SensitiveDataRedactor::redact($context, $extraSensitiveKeys));
     }
 
     private function intConfig(string $key, int $default): int
@@ -321,38 +361,6 @@ final class PendingVandarRequest
         }
 
         return $default;
-    }
-
-    private function shouldReserveUnauthorizedForRecovery(
-        string $method,
-        bool $auth,
-        bool $allowRetry,
-        Throwable $exception,
-    ): bool {
-        return $exception instanceof RequestException
-            && $this->shouldReturnUnauthorizedForRecovery($method, $auth, $allowRetry, $exception);
-    }
-
-    private function shouldReturnUnauthorizedForRecovery(
-        string $method,
-        bool $auth,
-        bool $allowRetry,
-        RequestException $exception,
-    ): bool {
-        return $auth
-            && $allowRetry
-            && $this->isSafeMethod($method)
-            && $exception->response->status() === 401
-            && $this->boolConfig('vandar.tokens.retry_safe_requests_after_unauthorized', false);
-    }
-
-    private function shouldRecoverUnauthorized(string $method, bool $auth, bool $allowRetry, VandarResponse $response): bool
-    {
-        return $auth
-            && $allowRetry
-            && $this->isSafeMethod($method)
-            && $response->unauthorized()
-            && $this->boolConfig('vandar.tokens.retry_safe_requests_after_unauthorized', false);
     }
 
     private function shouldRetryRateLimited(string $method, bool $allowRetry, VandarResponse $response): bool

@@ -65,4 +65,31 @@ final class VandarRefreshTokenCommandTest extends TestCase
         $this->assertStringNotContainsString('fake-command-response-access-token', $output);
         $this->assertStringNotContainsString('fake-command-response-refresh-token', $output);
     }
+
+    public function test_if_needed_does_not_refresh_a_valid_token(): void
+    {
+        Http::fake();
+
+        $exitCode = Artisan::call('vandar:refresh-token', ['--if-needed' => true]);
+
+        $this->assertSame(0, $exitCode);
+        Http::assertNothingSent();
+    }
+
+    public function test_refresh_token_command_omits_untrusted_token_type(): void
+    {
+        Http::fake([
+            'https://api.vandar.io/v3/refreshtoken' => Http::response([
+                'token_type' => 'fake-command-new-access-token',
+                'access_token' => 'fake-command-new-access-token',
+                'refresh_token' => 'fake-command-new-refresh-token',
+                'expires_in' => 7200,
+            ]),
+        ]);
+
+        $exitCode = Artisan::call('vandar:refresh-token');
+
+        $this->assertSame(0, $exitCode);
+        $this->assertStringNotContainsString('fake-command-new-access-token', Artisan::output());
+    }
 }

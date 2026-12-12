@@ -8,8 +8,10 @@ use Illuminate\Http\Client\Request;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Zarbinco\LaravelVandar\Exceptions\VandarRequestException;
 use Zarbinco\LaravelVandar\Exceptions\VandarTokenRefreshException;
+use Zarbinco\LaravelVandar\Facades\Vandar;
 use Zarbinco\LaravelVandar\Http\VandarClient;
 use Zarbinco\LaravelVandar\Tests\TestCase;
 
@@ -19,6 +21,7 @@ final class UnauthorizedRecoveryTest extends TestCase
     {
         parent::setUp();
 
+        Http::preventStrayRequests();
         Cache::flush();
         config()->set('vandar.tokens.store', 'cache');
         config()->set('vandar.tokens.cache_key', 'vandar.unauthorized-recovery-test.tokens');
@@ -94,6 +97,40 @@ final class UnauthorizedRecoveryTest extends TestCase
         $this->assertCount(2, $resourceRequests);
         $this->assertTrue($resourceRequests[0]->hasHeader('Authorization', 'Bearer fake-current-access-token'));
         $this->assertTrue($resourceRequests[1]->hasHeader('Authorization', 'Bearer fake-refreshed-access-token'));
+    }
+
+    public function test_overlapping_unauthorized_requests_share_one_refresh(): void
+    {
+        config()->set('vandar.tokens.retry_safe_requests_after_unauthorized', true);
+        $client = $this->app->make(VandarClient::class);
+
+        Http::fake([
+            'https://api.vandar.io/v3/refreshtoken' => Http::sequence()->push([
+                'access_token' => 'fake-refreshed-access-token',
+                'refresh_token' => 'fake-refreshed-refresh-token',
+                'expires_in' => 7200,
+            ]),
+            'https://api.vandar.io/v2/first' => function (Request $request) use ($client) {
+                if ($request->hasHeader('Authorization', 'Bearer fake-refreshed-access-token')) {
+                    return Http::response(['data' => ['ok' => true]]);
+                }
+
+                $this->assertTrue($request->hasHeader('Authorization', 'Bearer fake-current-access-token'));
+                $this->assertTrue($client->get('api', '/v2/second')->successful());
+
+                return Http::response(['message' => 'Unauthorized'], 401);
+            },
+            'https://api.vandar.io/v2/second' => fn (Request $request) => $request->hasHeader('Authorization', 'Bearer fake-refreshed-access-token')
+                ? Http::response(['data' => ['ok' => true]])
+                : Http::response(['message' => 'Unauthorized'], 401),
+        ]);
+
+        $response = $client->get('api', '/v2/first');
+
+        $this->assertTrue($response->successful());
+        Http::assertSentCount(5);
+        $this->assertCount(1, Http::recorded(static fn (Request $request): bool => str_ends_with($request->url(), '/v3/refreshtoken')));
+        $this->assertCount(2, Http::recorded(static fn (Request $request): bool => $request->hasHeader('Authorization', 'Bearer fake-refreshed-access-token')));
     }
 
     public function test_unauthorized_recovery_precedes_generic_http_retry(): void
@@ -207,6 +244,29 @@ final class UnauthorizedRecoveryTest extends TestCase
         $this->assertSame(0, $refreshCount);
     }
 
+    public function test_settlement_refund_and_batch_settlement_creations_do_not_replay_after_unauthorized(): void
+    {
+        config()->set('vandar.tokens.retry_safe_requests_after_unauthorized', true);
+        config()->set('vandar.rate_limit.retry_money_moving_requests', true);
+        config()->set('vandar.http.retry.enabled', true);
+        config()->set('vandar.http.retry.times', 2);
+
+        Http::fake(fn () => Http::response(['message' => 'Unauthorized'], 401));
+
+        $responses = [
+            Vandar::settlements()->create(['amount' => 100000], 'fake-business'),
+            Vandar::refunds()->create('fake-transaction', ['amount' => 100000], 'fake-business'),
+            Vandar::batchSettlements()->create(['amount' => 100000], 'fake-business'),
+        ];
+
+        foreach ($responses as $response) {
+            $this->assertSame(401, $response->status());
+        }
+
+        Http::assertSentCount(3);
+        Http::assertNotSent(static fn (Request $request): bool => str_ends_with($request->url(), '/v3/refreshtoken'));
+    }
+
     public function test_authentication_disabled_requests_never_recover_after_unauthorized(): void
     {
         config()->set('vandar.tokens.retry_safe_requests_after_unauthorized', true);
@@ -300,6 +360,82 @@ final class UnauthorizedRecoveryTest extends TestCase
         $this->assertSame(401, $response->status());
         $this->assertCount(2, $resourceRequests);
         $this->assertSame(1, $refreshCount);
+    }
+
+    #[DataProvider('failedReplayStatuses')]
+    public function test_replay_does_not_trigger_generic_or_rate_limit_retries(int $status): void
+    {
+        config()->set('vandar.http.retry.enabled', true);
+        config()->set('vandar.http.retry.times', 2);
+        config()->set('vandar.http.retry.sleep_ms', 0);
+        config()->set('vandar.tokens.retry_safe_requests_after_unauthorized', true);
+
+        Http::fake([
+            'https://api.vandar.io/v3/refreshtoken' => Http::response([
+                'access_token' => 'fake-refreshed-access-token',
+                'refresh_token' => 'fake-refreshed-refresh-token',
+                'expires_in' => 7200,
+            ]),
+            'https://api.vandar.io/v2/manual' => Http::sequence()
+                ->push(['message' => 'Unauthorized'], 401)
+                ->push(['message' => 'Failure after replay'], $status)
+                ->push(['data' => ['ok' => true]]),
+        ]);
+
+        $response = $this->app->make(VandarClient::class)->get('api', '/v2/manual');
+
+        $this->assertSame($status, $response->status());
+        Http::assertSentCount(3);
+    }
+
+    public function test_unauthorized_after_rate_limit_retry_can_still_recover(): void
+    {
+        config()->set('vandar.tokens.retry_safe_requests_after_unauthorized', true);
+
+        Http::fake([
+            'https://api.vandar.io/v3/refreshtoken' => Http::response([
+                'access_token' => 'fake-refreshed-access-token',
+                'refresh_token' => 'fake-refreshed-refresh-token',
+                'expires_in' => 7200,
+            ]),
+            'https://api.vandar.io/v2/manual' => Http::sequence()
+                ->push(['message' => 'Too many requests'], 429)
+                ->push(['message' => 'Unauthorized'], 401)
+                ->push(['data' => ['ok' => true]]),
+        ]);
+
+        $response = $this->app->make(VandarClient::class)->get('api', '/v2/manual');
+
+        $this->assertTrue($response->successful());
+        Http::assertSentCount(4);
+        Http::assertSent(static fn (Request $request): bool => str_ends_with($request->url(), '/v2/manual')
+            && $request->hasHeader('Authorization', 'Bearer fake-refreshed-access-token'));
+    }
+
+    /**
+     * @return array<string, array{int}>
+     */
+    public static function failedReplayStatuses(): array
+    {
+        return ['rate limited' => [429], 'server error' => [500]];
+    }
+
+    public function test_explicit_authorization_override_does_not_refresh_package_credentials(): void
+    {
+        config()->set('vandar.tokens.retry_safe_requests_after_unauthorized', true);
+
+        Http::fake(fn () => Http::response(['message' => 'Unauthorized'], 401));
+
+        $response = $this->app->make(VandarClient::class)->request(
+            'GET',
+            'api',
+            '/v2/manual',
+            ['headers' => ['authorization' => 'Bearer fake-external-access-token']],
+        );
+
+        $this->assertSame(401, $response->status());
+        Http::assertSentCount(1);
+        Http::assertSent(static fn (Request $request): bool => $request->hasHeader('Authorization', 'Bearer fake-external-access-token'));
     }
 
     public function test_server_retry_remains_available_when_unauthorized_recovery_is_enabled(): void

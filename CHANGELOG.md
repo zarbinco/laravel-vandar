@@ -31,6 +31,8 @@ All notable changes to `zarbinco/laravel-vandar` will be documented in this file
 - Added explicit scalar JSON response helpers through `VandarResponse::hasDecodedJson()`, `decodedJson()`, and `jsonScalar()` while keeping `json()` and `toArray()` behavior unchanged.
 - Added an automated public API compatibility audit and backward-compatibility policy documentation.
 - Added constructor, public request-DTO property, and public exception hierarchy coverage to the API compatibility audit.
+- Added opt-in strict token refresh locking with `VANDAR_TOKEN_STRICT_LOCKING`, `TokenManager::withRefreshLock()` for coordinating manual replacement, and `vandar:refresh-token --if-needed` for conditional scheduling.
+- Added sanitized token refresh failure reasons and retry metadata for application monitoring, cooldown, and recovery.
 
 ### Changed
 
@@ -54,7 +56,11 @@ All notable changes to `zarbinco/laravel-vandar` will be documented in this file
 - Raised the minimum Laravel Pint dev-tool version and adjusted lowest-dependency CI quality gates.
 - Hardened the local and GitHub Actions quality gate around strict Composer validation, Pint, PHPStan/Larastan, PHPUnit, release audit, stable PHP matrix coverage, and lowest-dependency compatibility checks.
 - Corrected rate-limit retry handling so endpoint-level `allowRetry: false` always vetoes automatic retries, even when `VANDAR_RETRY_MONEY_MOVING_REQUESTS=true`; applications that relied on the global flag to replay protected endpoints now receive the original `429` response.
-- Coordinated opt-in `401` recovery with generic HTTP retry so rejected tokens are not resent before forced refresh while non-`401` transient retries still work.
+- Coordinated opt-in API `401` recovery with the actual access token used by the rejected request. The package can reuse a newer stored token and sends at most one recovery replay for an eligible safe request.
+- Re-read credentials under the refresh lock and size the lock lease for HTTP and persistence. Retry only eligible rate limits and connection failures that occurred before connecting. Separate local write retries from remote refresh attempts and block refresh through the read-only config store before sending a request.
+- Require a positive `expires_in` or a valid future `expires_at` before saving a refresh result. A successful response without usable expiry is classified as `invalid_response` with an unknown remote outcome and preserves the stored pair.
+- Verify a refresh write that committed before throwing by comparing both credentials, the token type, and the absolute expiration at second precision. A database store may omit `expiresIn` on read-back.
+- Seed optional config fallback credentials in the cache only when its key is absent. Treat a failed cache write as a persistence failure.
 - Documented Laravel 12 and 13 compatibility with the corresponding Testbench majors and supported PHP versions.
 - Kept Composer security blocking enabled in normal, lowest-dependency, quality, and coverage CI jobs.
 - Raised PHPStan/Larastan analysis to level 8 and added the public API audit to local and GitHub Actions quality gates.
@@ -69,3 +75,4 @@ All notable changes to `zarbinco/laravel-vandar` will be documented in this file
 - Ensured endpoint-level retry vetoes cannot be overridden by global money-moving retry configuration.
 - Kept optional `401` recovery disabled by default, limited to authenticated safe methods with `allowRetry: true`, and unavailable for unsafe financial requests.
 - Kept known Laravel HTTP-client request failures normalized as package exceptions even when unexpected application exception wrapping is disabled.
+- Suppress repeats of rejected or potentially consumed refresh tokens on a best-effort basis in the shared cache. Keep refresh response bodies and credentials out of refresh exceptions, package logs, and command output.

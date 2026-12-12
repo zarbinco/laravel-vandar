@@ -19,13 +19,11 @@ Sensitive credential values include:
 
 Refresh tokens are especially sensitive because they can be exchanged for new access tokens. The token refresh command does not print access or refresh tokens.
 
-In multi-server production deployments, use a shared cache such as Redis for the cache token store so refreshed tokens and refresh locks are shared across workers.
-
-Do not use file cache as the token store across multiple servers. File cache is local to each server and cannot coordinate token refresh locks between workers on different hosts.
+Use a shared, atomic-lock-capable cache for refresh coordination across workers, including when credentials live in a custom database store. Protect the admin workflow with application authorization and keep submitted tokens out of audit event payloads. See [token refresh in production](token-refresh.md).
 
 `VANDAR_FAIL_FAST_WITHOUT_TOKEN=false` preserves existing behavior when no usable access token is available. If explicitly enabled, authenticated requests without a usable token fail before network I/O. Requests using `auth: false` remain unaffected.
 
-`VANDAR_RETRY_SAFE_REQUESTS_AFTER_UNAUTHORIZED=false` keeps recovery after `401` disabled by default. If enabled, only authenticated safe methods with `allowRetry: true` may force-refresh the token and replay once. When generic HTTP retry is also enabled, the rejected token is not replayed before refresh; non-`401` transient responses remain eligible for generic retry. Unsafe and financial requests are never replayed after `401`.
+`VANDAR_RETRY_SAFE_REQUESTS_AFTER_UNAUTHORIZED=false` keeps recovery after `401` disabled by default. If enabled, only authenticated safe methods with `allowRetry: true` can replay once after obtaining a replacement access token. This covers reusing a token already saved by another worker or successfully refreshing the current token.
 
 `VANDAR_WRAP_UNEXPECTED_EXCEPTIONS=true` keeps unexpected runtime failures wrapped as package request exceptions by default. If disabled, unexpected application exceptions keep their original type, while known HTTP-client failures remain normalized.
 
