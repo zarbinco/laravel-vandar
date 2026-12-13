@@ -1,18 +1,18 @@
 {
     "schema_version": 1,
-    "source_commit": "60b248c3302f28e379793ccbb8181836d2ab1669",
+    "source_commit": "94fc89c9e4d0a839e8d9c18b85994d4e69d55253",
     "release": null,
     "verified_at": "2026-12-13",
-    "source": "local",
-    "workflow_run": null,
+    "source": "github-actions",
+    "workflow_run": 49143007988,
     "runtime": {
-        "php": "8.3.30",
+        "php": "8.3.37",
         "laravel": "13.46.0",
         "phpunit": "12.5.48"
     },
     "tests": {
         "total": 789,
-        "assertions": 5038,
+        "assertions": 5040,
         "failures": 0,
         "errors": 0,
         "skipped": 0,
@@ -38,7 +38,27 @@
             "status": "passed"
         },
         {
+            "php": "8.4",
+            "laravel": 12,
+            "status": "passed"
+        },
+        {
+            "php": "8.5",
+            "laravel": 12,
+            "status": "passed"
+        },
+        {
             "php": "8.3",
+            "laravel": 13,
+            "status": "passed"
+        },
+        {
+            "php": "8.4",
+            "laravel": 13,
+            "status": "passed"
+        },
+        {
+            "php": "8.5",
             "laravel": 13,
             "status": "passed"
         }
