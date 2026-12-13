@@ -140,6 +140,12 @@ if ($balance->successful()) {
 
 For production systems, read the security notes, payment integration guide, and endpoint support matrix before enabling money-moving flows.
 
+## Settlement Reason Codes
+
+Use `ReasonCodes::options()` to fill a new settlement form and `ReasonCodes::title()` to display the reason on a saved payment. The package includes 41 current codes and 19 legacy codes for historical records, with Persian and English labels. Call the validation helpers when your application needs them. Settlement methods still send the payload you supply.
+
+See the [settlement reason code examples](docs/en/usage.md#settlement-reason-codes) for forms, validation, and historical lookups.
+
 ## Detailed documentation
 
 - [English documentation](docs/en/README.md)

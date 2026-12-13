@@ -276,6 +276,68 @@ $batch = Vandar::batchSettlements()->create([
 ]);
 ```
 
+### Settlement Reason Codes
+
+`ReasonCodes` gives you 41 current codes for new settlement forms and 19 legacy codes for receipts and reports. The catalog ships with the package and works without a Laravel application or a network request.
+
+The codes and Persian labels come from InBake. All 41 current codes and their Persian labels match the published Vandar tables in the same order. The legacy codes come from InBake's historical list, and the English labels are package translations. Each Vandar endpoint has its own acceptance requirements. [Vandar settlement documentation](https://docs.vandar.io/payout_service/settlement/store)
+
+Pass the current options to your Blade view. Each option has a `code` for the submitted value and a `name` for the label.
+
+```php
+use Zarbinco\LaravelVandar\Support\ReasonCodes;
+
+$reasons = ReasonCodes::options();
+$englishReasons = ReasonCodes::options(locale: 'en');
+```
+
+```blade
+<label for="reason_code">Settlement reason</label>
+<select id="reason_code" name="reason_code" required>
+    <option value="">Choose a reason</option>
+    @foreach ($reasons as $reason)
+        <option value="{{ $reason['code'] }}">{{ $reason['name'] }}</option>
+    @endforeach
+</select>
+```
+
+Use `isValid()` for current codes, `isLegacy()` for legacy codes, and `isKnown()` when either is acceptable. For Laravel form validation, apply `rules()` to require a current code. The rules check the value passed to the validator as supplied and reject legacy and lowercase codes. Call `normalize()` first if your application needs to trim whitespace or handle Persian or Arabic digits.
+
+```php
+$request->validate(['reason_code' => ReasonCodes::rules()]);
+
+// For standalone input, normalize and validate in one call.
+$reasonCode = ReasonCodes::require($input); // Throws InvalidArgumentException for an invalid code.
+```
+
+The settlement resource sends the payload you supply. Choose when to call the validation helpers in your application, and use an enum's string value when building the payload yourself.
+
+```php
+use Zarbinco\LaravelVandar\Enums\ReasonCode;
+use Zarbinco\LaravelVandar\Facades\Vandar;
+
+$name = ReasonCode::GDDS->title('en'); // Purchase of goods and services
+
+Vandar::settlements()->create([
+    'iban' => $iban,
+    'amount' => $amount,
+    'track_id' => $trackId,
+    'reason_code' => ReasonCode::GDDS->value,
+]);
+```
+
+For saved payments, `title()` looks up both sets of codes and returns `null` when the code is unknown. Normalization preserves the old code's meaning. For example, `۱۸` becomes `18`, which still means `خرید کالا`. Labels default to Persian (`fa`), including when you request an unsupported locale. Use `en` for English regardless of the Laravel application's locale.
+
+```php
+use Zarbinco\LaravelVandar\Enums\LegacyReasonCode;
+
+$title = ReasonCodes::title($payment->reason_code);
+$isLegacy = ReasonCodes::isLegacy($payment->reason_code);
+$legacyTitle = LegacyReasonCode::CODE_18->title(); // خرید کالا
+```
+
+Use `legacyOptions()` for historical filters and `all()` for reporting or inspection across both sets of codes. Use `options()` for new settlement forms. If your application keeps its own list, replace it with `codes()`, `legacyCodes()`, or the options methods, and forward existing helper calls to `ReasonCodes`.
+
 ## Optional Typed Request Data Objects
 
 Array payloads remain the primary supported API. The optional request-data objects are additive helpers for IDE completion and local structure; existing applications do not need to migrate.

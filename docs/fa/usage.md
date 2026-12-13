@@ -179,6 +179,67 @@ $redirectUrl = Vandar::ipg()->redirectUrl('fake-payment-token');
 
 الگوی امن این است که بعد از callback از `verifyCallback()` یا `verify()` استفاده کنید و تصمیم نهایی را داخل اپلیکیشن خودتان بگیرید.
 
+## کدهای علت تسویه
+
+`ReasonCodes` شامل ۴۱ کد جاری برای فرم تسویه و ۱۹ کد قدیمی برای رسیدها و گزارش‌هاست. این فهرست همراه پکیج عرضه می‌شود و برای استفاده از آن نیازی به اجرای برنامهٔ Laravel یا ارسال درخواست شبکه ندارید.
+
+کدها و عنوان‌های فارسی از فهرست InBake آمده‌اند. هر ۴۱ کد جاری و عنوان فارسی آن‌ها به همان ترتیب با جدول‌های منتشرشدهٔ وندار مطابقت دارند. کدهای قدیمی از فهرست سوابق InBake آمده‌اند و ترجمه‌های انگلیسی را پکیج ارائه می‌کند. پذیرش هر کد تابع الزامات همان مسیر API وندار است. [مستندات تسویهٔ وندار](https://docs.vandar.io/payout_service/settlement/store)
+
+برای فهرست کشویی، گزینه‌های جاری را به نمای Blade بدهید. از `code` برای مقدار ارسالی و از `name` برای عنوان گزینه استفاده کنید.
+
+```php
+use Zarbinco\LaravelVandar\Support\ReasonCodes;
+
+$reasons = ReasonCodes::options();
+$englishReasons = ReasonCodes::options(locale: 'en');
+```
+
+```blade
+<label for="reason_code">علت تسویه</label>
+<select id="reason_code" name="reason_code" required>
+    <option value="">علت تسویه را انتخاب کنید</option>
+    @foreach ($reasons as $reason)
+        <option value="{{ $reason['code'] }}">{{ $reason['name'] }}</option>
+    @endforeach
+</select>
+```
+
+`isValid()` کدهای جاری، `isLegacy()` کدهای قدیمی و `isKnown()` هر دو را می‌شناسد. برای اجباری کردن کد جاری در فرم Laravel از `rules()` استفاده کنید. این قواعد مقدار ورودیِ اعتبارسنج را همان‌طور که هست بررسی می‌کنند و کدهای قدیمی یا نوشته‌شده با حروف کوچک را رد می‌کنند. اگر می‌خواهید فاصله‌های ابتدا و انتهای رشته حذف شوند یا رقم‌های فارسی و عربی به انگلیسی تبدیل شوند، پیش از اعتبارسنجی `normalize()` را فراخوانی کنید.
+
+```php
+$request->validate(['reason_code' => ReasonCodes::rules()]);
+
+$reasonCode = ReasonCodes::require($input);
+```
+
+`require()` ورودی را یکدست می‌کند و تنها کد جاری معتبر را برمی‌گرداند. برای ورودی نامعتبر، `InvalidArgumentException` رخ می‌دهد. متدهای تسویه همان داده‌هایی را ارسال می‌کنند که به آن‌ها می‌دهید و اعتبارسنجی در اختیار برنامهٔ شماست. برای ساخت درخواست می‌توانید از مقدار رشته‌ای enum استفاده کنید.
+
+```php
+use Zarbinco\LaravelVandar\Enums\ReasonCode;
+use Zarbinco\LaravelVandar\Facades\Vandar;
+
+$name = ReasonCode::GDDS->title('en'); // Purchase of goods and services
+
+Vandar::settlements()->create([
+    'iban' => $iban,
+    'amount' => $amount,
+    'track_id' => $trackId,
+    'reason_code' => ReasonCode::GDDS->value,
+]);
+```
+
+برای پرداخت ثبت‌شده، `title()` عنوان کد جاری یا قدیمی را پیدا می‌کند و برای کد ناشناخته `null` برمی‌گرداند. یکدست کردن ورودی فقط شکل نوشتن کد را تغییر می‌دهد. برای نمونه، `۱۸` به `18` تبدیل می‌شود و همچنان به معنی «خرید کالا» است. اگر زبانی مشخص نکنید یا زبان انتخابی پشتیبانی نشود، عنوان فارسی (`fa`) برمی‌گردد. برای عنوان انگلیسی، مستقل از زبان برنامهٔ Laravel، `en` را مشخص کنید.
+
+```php
+use Zarbinco\LaravelVandar\Enums\LegacyReasonCode;
+
+$title = ReasonCodes::title($payment->reason_code);
+$isLegacy = ReasonCodes::isLegacy($payment->reason_code);
+$legacyTitle = LegacyReasonCode::CODE_18->title(); // خرید کالا
+```
+
+برای فیلتر سوابق از `legacyOptions()`، برای گزارش شامل هر دو دسته از `all()` و برای فرم تسویهٔ جدید از `options()` استفاده کنید. اگر برنامهٔ شما فهرست جداگانه‌ای دارد، می‌توانید آن را با `codes()`، `legacyCodes()` یا متدهای دریافت گزینه‌ها جایگزین کنید و پیاده‌سازی متدهای فعلی برنامه را به `ReasonCodes` بسپارید.
+
 ## Request-data DTOهای اختیاری
 
 payloadهای آرایه‌ای همچنان API اصلی و پشتیبانی‌شده هستند. request-data DTOها helperهای اختیاری برای IDE completion و ساختار محلی‌اند و کدهای فعلی لازم نیست migrate شوند.

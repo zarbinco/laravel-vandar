@@ -33,6 +33,7 @@ All notable changes to `zarbinco/laravel-vandar` will be documented in this file
 - Added constructor, public request-DTO property, and public exception hierarchy coverage to the API compatibility audit.
 - Added opt-in strict token refresh locking with `VANDAR_TOKEN_STRICT_LOCKING`, `TokenManager::withRefreshLock()` for coordinating manual replacement, and `vandar:refresh-token --if-needed` for conditional scheduling.
 - Added sanitized token refresh failure reasons and retry metadata for application monitoring, cooldown, and recovery.
+- Added settlement reason code enums, Persian and English labels, opt-in validation for current codes, and lookup for legacy codes on saved payments.
 
 ### Changed
 
