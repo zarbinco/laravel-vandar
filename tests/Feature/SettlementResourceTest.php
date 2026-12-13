@@ -6,7 +6,11 @@ namespace Zarbinco\LaravelVandar\Tests\Feature;
 
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
+use InvalidArgumentException;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Zarbinco\LaravelVandar\DTO\SettlementCreateData;
 use Zarbinco\LaravelVandar\DTO\VandarResponse;
+use Zarbinco\LaravelVandar\Enums\ReasonCode;
 use Zarbinco\LaravelVandar\Exceptions\VandarBusinessNotConfiguredException;
 use Zarbinco\LaravelVandar\Facades\Vandar;
 use Zarbinco\LaravelVandar\Tests\TestCase;
@@ -36,14 +40,74 @@ final class SettlementResourceTest extends TestCase
             && $request['track_id'] === 'fake-track-id');
     }
 
-    public function test_store_alias_calls_create_endpoint(): void
+    public function test_store_alias_forwards_the_payload_without_retrying(): void
+    {
+        config()->set('vandar.http.retry.enabled', true);
+        config()->set('vandar.http.retry.times', 3);
+        Http::fake(['https://api.vandar.io/*' => Http::response(['message' => 'Failed'], 500)]);
+
+        $payload = [...$this->payload(), 'reason_code' => ' ۱۸ '];
+        $response = Vandar::settlements()->store($payload);
+
+        $this->assertSame(500, $response->status());
+        Http::assertSentCount(1);
+        Http::assertSent(static fn (Request $request): bool => $request->method() === 'POST'
+            && $request->url() === 'https://api.vandar.io/v3/business/test-business/settlement/store'
+            && $request->data() === $payload);
+    }
+
+    public function test_create_data_and_store_data_send_current_reason_codes_as_strings(): void
     {
         Http::fake(['https://api.vandar.io/*' => Http::response(['ok' => true], 200)]);
 
-        Vandar::settlements()->store($this->payload());
+        Vandar::settlements()->createData(new SettlementCreateData(
+            iban: 'fake-iban',
+            amount: 100000,
+            trackId: 'purchase',
+            reasonCode: ReasonCode::GDDS,
+        ));
+        Vandar::settlements()->storeData(new SettlementCreateData(
+            iban: 'fake-iban',
+            amount: 100000,
+            trackId: 'salary',
+            reasonCode: ' POSA ',
+        ));
 
-        Http::assertSent(fn (Request $request): bool => $request->method() === 'POST'
-            && $request->url() === 'https://api.vandar.io/v3/business/test-business/settlement/store');
+        Http::assertSentCount(2);
+        foreach (['purchase' => 'GDDS', 'salary' => 'POSA'] as $trackId => $reasonCode) {
+            Http::assertSent(static fn (Request $request): bool => $request->method() === 'POST'
+                && $request->url() === 'https://api.vandar.io/v3/business/test-business/settlement/store'
+                && $request['track_id'] === $trackId
+                && $request['reason_code'] === $reasonCode);
+        }
+    }
+
+    /** @param array<string, mixed> $additional */
+    #[DataProvider('invalidTypedReasons')]
+    public function test_invalid_typed_reasons_fail_before_dispatch(string $reasonCode, array $additional): void
+    {
+        Http::fake();
+        $this->expectException(InvalidArgumentException::class);
+
+        try {
+            Vandar::settlements()->createData(new SettlementCreateData(
+                iban: 'fake-iban',
+                amount: 100000,
+                additional: $additional,
+                reasonCode: $reasonCode,
+            ));
+        } finally {
+            Http::assertNothingSent();
+        }
+    }
+
+    /** @return array<string, array{string, array<string, mixed>}> */
+    public static function invalidTypedReasons(): array
+    {
+        return [
+            'legacy input' => ['۱۸', []],
+            'conflicting additional value' => ['GDDS', ['reason_code' => 'POSA']],
+        ];
     }
 
     public function test_find_calls_settlement_status_endpoint(): void

@@ -6,9 +6,12 @@ namespace Zarbinco\LaravelVandar\Tests\Feature;
 
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
+use InvalidArgumentException;
 use Zarbinco\LaravelVandar\DTO\VandarResponse;
+use Zarbinco\LaravelVandar\Enums\ReasonCode;
 use Zarbinco\LaravelVandar\Exceptions\VandarBusinessNotConfiguredException;
 use Zarbinco\LaravelVandar\Facades\Vandar;
+use Zarbinco\LaravelVandar\Support\ReasonCodes;
 use Zarbinco\LaravelVandar\Tests\TestCase;
 
 final class QueuedSettlementResourceTest extends TestCase
@@ -42,6 +45,50 @@ final class QueuedSettlementResourceTest extends TestCase
 
         Http::assertSent(fn (Request $request): bool => $request->method() === 'POST'
             && $request->url() === 'https://api.vandar.io/v3/business/test-business/settlement/queued');
+    }
+
+    public function test_create_sends_each_queued_settlement_reason_as_supplied(): void
+    {
+        Http::fake(['https://api.vandar.io/*' => Http::response(['ok' => true], 200)]);
+
+        $payload = [
+            'group_track_id' => 'fake-group',
+            'settlements' => [
+                [...$this->payload(), 'track_id' => 'purchase', 'reason_code' => ReasonCode::GDDS->value],
+                [...$this->payload(), 'track_id' => 'salary', 'reason_code' => ReasonCodes::require(' POSA ')],
+                [...$this->payload(), 'track_id' => 'legacy', 'reason_code' => ' ۱۸ '],
+                $this->payload(),
+            ],
+        ];
+
+        Vandar::queuedSettlements()->create($payload);
+
+        Http::assertSent(static fn (Request $request): bool => $request->method() === 'POST'
+            && $request->url() === 'https://api.vandar.io/v3/business/test-business/settlement/queued'
+            && $request->data() === $payload);
+    }
+
+    public function test_explicit_validation_rejects_an_invalid_queued_item_before_dispatch(): void
+    {
+        Http::fake();
+        $items = [
+            [...$this->payload(), 'track_id' => 'purchase', 'reason_code' => 'GDDS'],
+            [...$this->payload(), 'track_id' => 'legacy', 'reason_code' => '18'],
+        ];
+        $this->expectException(InvalidArgumentException::class);
+
+        try {
+            $settlements = array_map(static fn (array $item): array => [
+                ...$item,
+                'reason_code' => ReasonCodes::require($item['reason_code']),
+            ], $items);
+            Vandar::queuedSettlements()->create([
+                'group_track_id' => 'fake-group',
+                'settlements' => $settlements,
+            ]);
+        } finally {
+            Http::assertNothingSent();
+        }
     }
 
     public function test_list_calls_queued_settlement_list_endpoint_with_query(): void

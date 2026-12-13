@@ -6,9 +6,12 @@ namespace Zarbinco\LaravelVandar\Tests\Feature;
 
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
+use InvalidArgumentException;
 use Zarbinco\LaravelVandar\DTO\VandarResponse;
+use Zarbinco\LaravelVandar\Enums\ReasonCode;
 use Zarbinco\LaravelVandar\Exceptions\VandarBusinessNotConfiguredException;
 use Zarbinco\LaravelVandar\Facades\Vandar;
+use Zarbinco\LaravelVandar\Support\ReasonCodes;
 use Zarbinco\LaravelVandar\Tests\TestCase;
 
 final class BatchSettlementResourceTest extends TestCase
@@ -42,6 +45,51 @@ final class BatchSettlementResourceTest extends TestCase
 
         Http::assertSent(fn (Request $request): bool => $request->method() === 'POST'
             && $request->url() === 'https://batch.vandar.io/api/v2/business/test-business/batches-settlement');
+    }
+
+    public function test_create_sends_each_batch_settlement_reason_as_supplied(): void
+    {
+        Http::fake(['https://batch.vandar.io/*' => Http::response(['ok' => true], 200)]);
+
+        $settlements = [
+            [...$this->settlementItem('purchase'), 'reason_code' => ReasonCode::GDDS->value],
+            [...$this->settlementItem('salary'), 'reason_code' => ReasonCodes::require(' POSA ')],
+            [...$this->settlementItem('legacy'), 'reason_code' => ' ۱۸ '],
+            $this->settlementItem('without-reason'),
+        ];
+        $payload = [
+            'batch_id' => hash('sha512', json_encode($settlements, JSON_THROW_ON_ERROR)),
+            'batches_settlement' => $settlements,
+        ];
+
+        Vandar::batchSettlements()->create($payload);
+
+        Http::assertSent(static fn (Request $request): bool => $request->method() === 'POST'
+            && $request->url() === 'https://batch.vandar.io/api/v2/business/test-business/batches-settlement'
+            && $request->data() === $payload);
+    }
+
+    public function test_explicit_validation_rejects_an_invalid_batch_item_before_dispatch(): void
+    {
+        Http::fake();
+        $items = [
+            [...$this->settlementItem('purchase'), 'reason_code' => 'GDDS'],
+            [...$this->settlementItem('legacy'), 'reason_code' => '18'],
+        ];
+        $this->expectException(InvalidArgumentException::class);
+
+        try {
+            $settlements = array_map(static fn (array $item): array => [
+                ...$item,
+                'reason_code' => ReasonCodes::require($item['reason_code']),
+            ], $items);
+            Vandar::batchSettlements()->create([
+                'batch_id' => hash('sha512', json_encode($settlements, JSON_THROW_ON_ERROR)),
+                'batches_settlement' => $settlements,
+            ]);
+        } finally {
+            Http::assertNothingSent();
+        }
     }
 
     public function test_list_calls_batch_list_endpoint_with_query(): void
@@ -150,13 +198,17 @@ final class BatchSettlementResourceTest extends TestCase
     private function payload(): array
     {
         return [
-            'settlements' => [
-                [
-                    'iban' => 'fake-iban',
-                    'amount' => 100000,
-                    'track_id' => 'fake-track-id',
-                ],
-            ],
+            'settlements' => [$this->settlementItem('fake-track-id')],
+        ];
+    }
+
+    /** @return array{iban: string, amount: int, track_id: string} */
+    private function settlementItem(string $trackId): array
+    {
+        return [
+            'iban' => 'fake-iban',
+            'amount' => 100000,
+            'track_id' => $trackId,
         ];
     }
 }

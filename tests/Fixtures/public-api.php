@@ -304,7 +304,7 @@ return [
         'toArray' => 'toArray():array',
     ],
     'Zarbinco\\LaravelVandar\\DTO\\SettlementCreateData' => [
-        '__construct' => '__construct(iban:string, amount:int|string, trackId:?string=null, additional:array=[]):none',
+        '__construct' => '__construct(iban:string, amount:int|string, trackId:?string=null, additional:array=[], reasonCode:Zarbinco\\LaravelVandar\\Enums\\ReasonCode|string|null=null):none',
         'toArray' => 'toArray():array',
     ],
     'Zarbinco\\LaravelVandar\\DTO\\RefundCreateData' => [

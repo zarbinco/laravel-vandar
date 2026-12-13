@@ -181,7 +181,7 @@ $redirectUrl = Vandar::ipg()->redirectUrl('fake-payment-token');
 
 ## کدهای علت تسویه
 
-`ReasonCodes` شامل ۴۱ کد جاری برای فرم تسویه و ۱۹ کد قدیمی برای رسیدها و گزارش‌هاست. این فهرست همراه پکیج عرضه می‌شود و برای استفاده از آن نیازی به اجرای برنامهٔ Laravel یا ارسال درخواست شبکه ندارید.
+`ReasonCodes` شامل ۴۱ کد جاری برای فرم تسویه و ۱۹ کد قدیمی برای رسیدها و گزارش‌هاست. این فهرست همراه پکیج عرضه می‌شود و به‌صورت آفلاین، بدون مایگریشن یا تنظیمات تازه، در دسترس است.
 
 کدها و عنوان‌های فارسی از فهرست InBake آمده‌اند. هر ۴۱ کد جاری و عنوان فارسی آن‌ها به همان ترتیب با جدول‌های منتشرشدهٔ وندار مطابقت دارند. کدهای قدیمی از فهرست سوابق InBake آمده‌اند و ترجمه‌های انگلیسی را پکیج ارائه می‌کند. پذیرش هر کد تابع الزامات همان مسیر API وندار است. [مستندات تسویهٔ وندار](https://docs.vandar.io/payout_service/settlement/store)
 
@@ -208,27 +208,106 @@ $englishReasons = ReasonCodes::options(locale: 'en');
 
 ```php
 $request->validate(['reason_code' => ReasonCodes::rules()]);
-
-$reasonCode = ReasonCodes::require($input);
 ```
 
-`require()` ورودی را یکدست می‌کند و تنها کد جاری معتبر را برمی‌گرداند. برای ورودی نامعتبر، `InvalidArgumentException` رخ می‌دهد. متدهای تسویه همان داده‌هایی را ارسال می‌کنند که به آن‌ها می‌دهید و اعتبارسنجی در اختیار برنامهٔ شماست. برای ساخت درخواست می‌توانید از مقدار رشته‌ای enum استفاده کنید.
+### ثبت تسویه تکی
+
+برای `reasonCode` یک عضو `ReasonCode` یا رشته‌ای از کدهای جاری بدهید. متدهای `createData()` و `storeData()` پیش از ارسال، `toArray()` را صدا می‌زنند و در همین مرحله کد با `ReasonCodes::require()` بررسی می‌شود. برای مثال، `ReasonCode::GDDS` و `' GDDS '` هر دو به رشتهٔ `'GDDS'` تبدیل می‌شوند. کد قدیمی، ناشناخته، خالی یا نوشته‌شده با حروف کوچک باعث `InvalidArgumentException` می‌شود.
 
 ```php
+use Zarbinco\LaravelVandar\DTO\SettlementCreateData;
 use Zarbinco\LaravelVandar\Enums\ReasonCode;
 use Zarbinco\LaravelVandar\Facades\Vandar;
 
-$name = ReasonCode::GDDS->title('en'); // Purchase of goods and services
+$response = Vandar::settlements()->createData(new SettlementCreateData(
+    iban: $iban,
+    amount: 100000,
+    trackId: $trackId,
+    reasonCode: ReasonCode::GDDS,
+));
 
+$withString = new SettlementCreateData(
+    iban: $iban,
+    amount: 100000,
+    trackId: $trackId,
+    reasonCode: 'GDDS',
+);
+
+$withAdditional = new SettlementCreateData(
+    iban: $iban,
+    amount: 100000,
+    trackId: $trackId,
+    additional: ['reason_code' => 'GDDS'],
+);
+```
+
+اگر `reasonCode` را ندهید یا مقدار آن `null` باشد، مقدار `additional['reason_code']` عیناً ارسال می‌شود، حتی اگر `null` باشد. اگر `reasonCode` مقدار داشته باشد و کلید `reason_code` هم در `additional` آمده باشد، مقدار `additional` باید دقیقاً با رشته‌ای که از بررسی `reasonCode` به دست آمده برابر باشد. رشتهٔ متفاوت، فاصلهٔ اضافه یا `null` در `additional` پیش از ارسال درخواست باعث `InvalidArgumentException` می‌شود. اگر `reasonCode` برابر `null` باشد و کلید `reason_code` در `additional` نباشد، درخواست بدون این فیلد ساخته می‌شود. انتخاب علت با برنامهٔ شماست.
+
+متدهایی که آرایه می‌گیرند همان داده‌ها را ارسال می‌کنند. برای بررسی ورودی فرم پیش از ارسال، از `ReasonCodes::require()` استفاده کنید. این متد ورودی را یکدست می‌کند و اگر کد حاصل در فهرست کدهای جاری نباشد، `InvalidArgumentException` رخ می‌دهد.
+
+```php
 Vandar::settlements()->create([
     'iban' => $iban,
     'amount' => $amount,
     'track_id' => $trackId,
-    'reason_code' => ReasonCode::GDDS->value,
+    'reason_code' => ReasonCodes::require($input),
 ]);
 ```
 
-برای پرداخت ثبت‌شده، `title()` عنوان کد جاری یا قدیمی را پیدا می‌کند و برای کد ناشناخته `null` برمی‌گرداند. یکدست کردن ورودی فقط شکل نوشتن کد را تغییر می‌دهد. برای نمونه، `۱۸` به `18` تبدیل می‌شود و همچنان به معنی «خرید کالا» است. اگر زبانی مشخص نکنید یا زبان انتخابی پشتیبانی نشود، عنوان فارسی (`fa`) برمی‌گردد. برای عنوان انگلیسی، مستقل از زبان برنامهٔ Laravel، `en` را مشخص کنید.
+### تسویه در نوبت و تسویهٔ گروهی
+
+برای هر پرداخت، `reason_code` خودش را مشخص کنید. می‌توانید مقدار رشته‌ای یک عضو enum را بفرستید یا مقدار واردشده در فرم را بررسی کنید. در نمونهٔ Laravel زیر، کد هر پرداخت بررسی می‌شود. اگر کدی معتبر نباشد، خطا روی فیلد همان پرداخت نمایش داده می‌شود و درخواست ارسال نمی‌شود.
+
+```php
+use Illuminate\Validation\ValidationException;
+
+$items = [
+    [
+        'iban' => $firstIban,
+        'amount' => 100000,
+        'track_id' => $firstTrackId,
+        'reason_code' => ReasonCode::GDDS->value,
+    ],
+    [
+        'iban' => $secondIban,
+        'amount' => 200000,
+        'track_id' => $secondTrackId,
+        'reason_code' => $secondReason, // برای نمونه، 'POSA' برای پرداخت حقوق.
+    ],
+];
+
+foreach ($items as $index => $item) {
+    try {
+        $items[$index]['reason_code'] = ReasonCodes::require($item['reason_code'] ?? null);
+    } catch (\InvalidArgumentException $exception) {
+        throw ValidationException::withMessages([
+            "settlements.$index.reason_code" => $exception->getMessage(),
+        ]);
+    }
+}
+```
+
+فهرست بررسی‌شده را به سرویس موردنظرتان بدهید. برای تسویه در نوبت، `group_track_id` و فهرست `settlements` را بفرستید. [مستندات تسویه در نوبت وندار](https://docs.vandar.io/payout_service/settlement_queued/store)
+
+```php
+$response = Vandar::queuedSettlements()->create([
+    'group_track_id' => $groupTrackId,
+    'settlements' => $items,
+]);
+```
+
+برای تسویهٔ گروهی، فهرست را در `batches_settlement` بفرستید. مقدار `batch_id` هش SHA-512 نسخهٔ JSON فهرست نهایی است. ابتدا کدها را بررسی کنید و سپس هش را بسازید. [مستندات تسویهٔ گروهی وندار](https://docs.vandar.io/payout_service/settlement_batch/store)
+
+```php
+$response = Vandar::batchSettlements()->create([
+    'batch_id' => hash('sha512', json_encode($items, JSON_THROW_ON_ERROR)),
+    'batches_settlement' => $items,
+]);
+```
+
+### نمایش سوابق تسویه
+
+برای پرداخت ثبت‌شده، `title()` عنوان کد جاری یا قدیمی را پیدا می‌کند و برای کد ناشناخته `null` برمی‌گرداند. کدهای قدیمی پس از یکدست شدن همچنان دورقمی‌اند. برای نمونه، `۱۸` به `18` تبدیل می‌شود و همچنان به معنی «خرید کالا» است. اگر زبانی مشخص نکنید یا زبان انتخابی پشتیبانی نشود، عنوان فارسی (`fa`) برمی‌گردد. برای عنوان انگلیسی، مستقل از زبان برنامهٔ Laravel، `en` را مشخص کنید.
 
 ```php
 use Zarbinco\LaravelVandar\Enums\LegacyReasonCode;
@@ -236,6 +315,7 @@ use Zarbinco\LaravelVandar\Enums\LegacyReasonCode;
 $title = ReasonCodes::title($payment->reason_code);
 $isLegacy = ReasonCodes::isLegacy($payment->reason_code);
 $legacyTitle = LegacyReasonCode::CODE_18->title(); // خرید کالا
+$englishTitle = ReasonCode::GDDS->title('en'); // Purchase of goods and services
 ```
 
 برای فیلتر سوابق از `legacyOptions()`، برای گزارش شامل هر دو دسته از `all()` و برای فرم تسویهٔ جدید از `options()` استفاده کنید. اگر برنامهٔ شما فهرست جداگانه‌ای دارد، می‌توانید آن را با `codes()`، `legacyCodes()` یا متدهای دریافت گزینه‌ها جایگزین کنید و پیاده‌سازی متدهای فعلی برنامه را به `ReasonCodes` بسپارید.
@@ -274,6 +354,8 @@ $refund = Vandar::refunds()->createData(
 ```
 
 همه‌ی request-data DTOها `toArray()` دارند. فیلدهای اختیاری فقط وقتی `null` باشند حذف می‌شوند؛ مقدارهای معتبر مثل `0`، `false` و string خالی در payload باقی می‌مانند. آرایه‌ی `additional` برای fieldهای مستند یا آینده‌ی endpointها pass-through است، اما فیلدهای typed core نسبت به کلیدهای conflicting داخل `additional` اولویت دارند. کلیدهای reserved مربوط به فیلدهای typed حتی وقتی مقدار typed برابر `null` باشد از `additional` پذیرفته نمی‌شوند. DTOها remote business validation انجام نمی‌دهند، service resolve نمی‌کنند، network request نمی‌فرستند و payload را لاگ نمی‌کنند.
+
+علت تسویه طبق [قواعد `reasonCode`](#ثبت-تسویه-تکی) به آرایه تبدیل می‌شود.
 
 ## Subscription / Direct Debit
 

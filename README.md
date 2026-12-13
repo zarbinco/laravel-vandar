@@ -142,9 +142,11 @@ For production systems, read the security notes, payment integration guide, and 
 
 ## Settlement Reason Codes
 
-Use `ReasonCodes::options()` to fill a new settlement form and `ReasonCodes::title()` to display the reason on a saved payment. The package includes 41 current codes and 19 legacy codes for historical records, with Persian and English labels. Call the validation helpers when your application needs them. Settlement methods still send the payload you supply.
+Use `ReasonCodes::options()` to fill a new settlement form and `ReasonCodes::title()` to display the reason on a saved payment. The package includes 41 current codes and 19 legacy codes for historical records, with Persian and English labels.
 
-See the [settlement reason code examples](docs/en/usage.md#settlement-reason-codes) for forms, validation, and historical lookups.
+Pass a `ReasonCode` enum or a current code string as `SettlementCreateData`'s optional `reasonCode` parameter to validate it before sending. With an array request, call `ReasonCodes::require()` when you want the same check. Your application chooses the reason, and the catalog is ready to use after installation.
+
+Find form examples, request payloads for all three settlement types, and historical lookups in the [settlement reason code guide](docs/en/usage.md#settlement-reason-codes).
 
 ## Detailed documentation
 

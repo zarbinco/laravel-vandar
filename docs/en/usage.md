@@ -264,21 +264,11 @@ $settlement = Vandar::settlements()->create([
 ]);
 
 $status = Vandar::settlements()->find('fake-track-id');
-$queued = Vandar::queuedSettlements()->create([
-    'iban' => 'fake-iban',
-    'amount' => 100000,
-]);
-
-$batch = Vandar::batchSettlements()->create([
-    'settlements' => [
-        ['iban' => 'fake-iban', 'amount' => 100000],
-    ],
-]);
 ```
 
 ### Settlement Reason Codes
 
-`ReasonCodes` gives you 41 current codes for new settlement forms and 19 legacy codes for receipts and reports. The catalog ships with the package and works without a Laravel application or a network request.
+`ReasonCodes` gives you 41 current codes for new settlement forms and 19 legacy codes for receipts and reports. The catalog ships with the package and works offline, with no migrations or additional configuration.
 
 The codes and Persian labels come from InBake. All 41 current codes and their Persian labels match the published Vandar tables in the same order. The legacy codes come from InBake's historical list, and the English labels are package translations. Each Vandar endpoint has its own acceptance requirements. [Vandar settlement documentation](https://docs.vandar.io/payout_service/settlement/store)
 
@@ -305,28 +295,106 @@ Use `isValid()` for current codes, `isLegacy()` for legacy codes, and `isKnown()
 
 ```php
 $request->validate(['reason_code' => ReasonCodes::rules()]);
-
-// For standalone input, normalize and validate in one call.
-$reasonCode = ReasonCodes::require($input); // Throws InvalidArgumentException for an invalid code.
 ```
 
-The settlement resource sends the payload you supply. Choose when to call the validation helpers in your application, and use an enum's string value when building the payload yourself.
+#### Standard settlements
+
+Pass an enum or a current code string as `reasonCode`. The DTO validates it through `ReasonCodes::require()` in `toArray()`, which `createData()` and `storeData()` call before sending. For example, `ReasonCode::GDDS` and `' GDDS '` both become the string `'GDDS'`. A legacy, unknown, lowercase, or blank code raises `InvalidArgumentException`.
 
 ```php
+use Zarbinco\LaravelVandar\DTO\SettlementCreateData;
 use Zarbinco\LaravelVandar\Enums\ReasonCode;
 use Zarbinco\LaravelVandar\Facades\Vandar;
 
-$name = ReasonCode::GDDS->title('en'); // Purchase of goods and services
+$response = Vandar::settlements()->createData(new SettlementCreateData(
+    iban: $iban,
+    amount: 100000,
+    trackId: $trackId,
+    reasonCode: ReasonCode::GDDS,
+));
 
+$withString = new SettlementCreateData(
+    iban: $iban,
+    amount: 100000,
+    trackId: $trackId,
+    reasonCode: 'GDDS',
+);
+
+$withAdditional = new SettlementCreateData(
+    iban: $iban,
+    amount: 100000,
+    trackId: $trackId,
+    additional: ['reason_code' => 'GDDS'],
+);
+```
+
+When `reasonCode` is omitted or `null`, the DTO sends `additional['reason_code']` exactly as supplied, including a `null` value. With a non-null `reasonCode`, any `additional['reason_code']` must exactly match the normalized string. A different string, extra whitespace in the additional value, or `null` raises `InvalidArgumentException` before the request. The payload omits `reason_code` when `reasonCode` is `null` and the key is absent from `additional`. Your application chooses the appropriate reason.
+
+The array methods send the payload you supply. To validate form input before sending, use `ReasonCodes::require()`. It normalizes the input and raises `InvalidArgumentException` if the result is outside the current catalog.
+
+```php
 Vandar::settlements()->create([
     'iban' => $iban,
     'amount' => $amount,
     'track_id' => $trackId,
-    'reason_code' => ReasonCode::GDDS->value,
+    'reason_code' => ReasonCodes::require($input),
 ]);
 ```
 
-For saved payments, `title()` looks up both sets of codes and returns `null` when the code is unknown. Normalization preserves the old code's meaning. For example, `۱۸` becomes `18`, which still means `خرید کالا`. Labels default to Persian (`fa`), including when you request an unsupported locale. Use `en` for English regardless of the Laravel application's locale.
+#### Queued and batch settlements
+
+Give each item its own `reason_code`. Use an enum's string value for a code your application already knows, or validate submitted values before sending. This Laravel example checks every item and attaches any error to that item's reason field, so the request stops before dispatch.
+
+```php
+use Illuminate\Validation\ValidationException;
+
+$items = [
+    [
+        'iban' => $firstIban,
+        'amount' => 100000,
+        'track_id' => $firstTrackId,
+        'reason_code' => ReasonCode::GDDS->value,
+    ],
+    [
+        'iban' => $secondIban,
+        'amount' => 200000,
+        'track_id' => $secondTrackId,
+        'reason_code' => $secondReason, // For example, 'POSA' for payroll.
+    ],
+];
+
+foreach ($items as $index => $item) {
+    try {
+        $items[$index]['reason_code'] = ReasonCodes::require($item['reason_code'] ?? null);
+    } catch (\InvalidArgumentException $exception) {
+        throw ValidationException::withMessages([
+            "settlements.$index.reason_code" => $exception->getMessage(),
+        ]);
+    }
+}
+```
+
+Use the validated items with the endpoint you intend to call. Queued settlements take `group_track_id` and a list under `settlements`. [Vandar queued settlement documentation](https://docs.vandar.io/payout_service/settlement_queued/store)
+
+```php
+$response = Vandar::queuedSettlements()->create([
+    'group_track_id' => $groupTrackId,
+    'settlements' => $items,
+]);
+```
+
+Batch settlements take `batches_settlement` and a `batch_id` computed as the SHA-512 hash of the final item list encoded as JSON. Validate the codes before computing the hash. [Vandar batch settlement documentation](https://docs.vandar.io/payout_service/settlement_batch/store)
+
+```php
+$response = Vandar::batchSettlements()->create([
+    'batch_id' => hash('sha512', json_encode($items, JSON_THROW_ON_ERROR)),
+    'batches_settlement' => $items,
+]);
+```
+
+#### Historical lookups
+
+For saved payments, `title()` looks up both sets of codes and returns `null` when the code is unknown. Normalization keeps legacy codes as two-digit codes. For example, `۱۸` becomes `18`, which still means `خرید کالا`. Labels default to Persian (`fa`), including when you request an unsupported locale. Use `en` for English regardless of the Laravel application's locale.
 
 ```php
 use Zarbinco\LaravelVandar\Enums\LegacyReasonCode;
@@ -334,6 +402,7 @@ use Zarbinco\LaravelVandar\Enums\LegacyReasonCode;
 $title = ReasonCodes::title($payment->reason_code);
 $isLegacy = ReasonCodes::isLegacy($payment->reason_code);
 $legacyTitle = LegacyReasonCode::CODE_18->title(); // خرید کالا
+$englishTitle = ReasonCode::GDDS->title('en'); // Purchase of goods and services
 ```
 
 Use `legacyOptions()` for historical filters and `all()` for reporting or inspection across both sets of codes. Use `options()` for new settlement forms. If your application keeps its own list, replace it with `codes()`, `legacyCodes()`, or the options methods, and forward existing helper calls to `ReasonCodes`.
@@ -372,6 +441,8 @@ $refund = Vandar::refunds()->createData(
 ```
 
 Every request-data object implements `toArray()`. Optional fields are omitted only when they are `null`; valid `0`, `false`, and empty-string values remain in the payload. The `additional` array is passed through for documented or future endpoint fields, while typed core fields keep precedence over conflicting additional keys. Reserved typed keys are ignored from `additional` even when the typed value is `null`. DTOs do not perform remote business validation, resolve services, send network requests, or log payload values.
+
+A settlement's optional reason follows the [rules for `reasonCode`](#standard-settlements).
 
 ## Subscription / Direct Debit
 
