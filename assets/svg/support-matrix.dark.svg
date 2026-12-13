@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="362" viewBox="0 0 640 362" role="img" aria-labelledby="title description">
+  <title id="title">Compatibility and CI</title>
+  <desc id="description">Composer constraints define support. The matrix distinguishes configured CI combinations, successful or failed recorded checks, and unsupported combinations.</desc>
+  <g font-family="system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif">
+    <rect x="1" y="1" width="638" height="360" rx="16" fill="#101826" stroke="#33455d"/>
+    <rect x="32" y="27" width="4" height="27" rx="2" fill="#9ac6ef"/>
+    <text x="47" y="53" fill="#eff5fc" font-size="34" font-weight="700" text-anchor="start">Compatibility and CI</text>
+    <text x="32" y="81" fill="#b7c5d6" font-size="18" font-weight="400" text-anchor="start">PHP ^8.2 · Laravel ^12.0|^13.0 · Testbench ^10.0|^11.0</text>
+    <rect x="32" y="103" width="576" height="151" rx="8" fill="#162233" stroke="#33455d"/>
+    <text x="49" y="128" fill="#b7c5d6" font-size="18" font-weight="650" text-anchor="start">Framework</text>
+    <text x="259" y="128" fill="#b7c5d6" font-size="18" font-weight="650" text-anchor="middle">PHP 8.2</text>
+    <text x="358" y="128" fill="#b7c5d6" font-size="18" font-weight="650" text-anchor="middle">PHP 8.3</text>
+    <text x="457" y="128" fill="#b7c5d6" font-size="18" font-weight="650" text-anchor="middle">PHP 8.4</text>
+    <text x="556" y="128" fill="#b7c5d6" font-size="18" font-weight="650" text-anchor="middle">PHP 8.5</text>
+    <path d="M33 140 607 140" fill="none" stroke="#33455d"/>
+    <text x="49" y="164" fill="#eff5fc" font-size="21" font-weight="630" text-anchor="start">Laravel 12</text>
+    <text x="49" y="185" fill="#b7c5d6" font-size="17" font-weight="400" text-anchor="start">Testbench 10</text>
+    <rect x="222" y="154" width="74" height="30" rx="8" fill="#183c33" stroke="#33455d"/>
+    <text x="259" y="175" fill="#8de0b9" font-size="17" font-weight="650" text-anchor="middle">Pass</text>
+    <rect x="321" y="154" width="74" height="30" rx="8" fill="#183c33" stroke="#33455d"/>
+    <text x="358" y="175" fill="#8de0b9" font-size="17" font-weight="650" text-anchor="middle">Pass</text>
+    <rect x="420" y="154" width="74" height="30" rx="8" fill="#1c3047" stroke="#33455d"/>
+    <text x="457" y="175" fill="#9ac6ef" font-size="17" font-weight="650" text-anchor="middle">CI</text>
+    <rect x="519" y="154" width="74" height="30" rx="8" fill="#1c3047" stroke="#33455d"/>
+    <text x="556" y="175" fill="#9ac6ef" font-size="17" font-weight="650" text-anchor="middle">CI</text>
+    <path d="M33 197 607 197" fill="none" stroke="#33455d"/>
+    <text x="49" y="221" fill="#eff5fc" font-size="21" font-weight="630" text-anchor="start">Laravel 13</text>
+    <text x="49" y="242" fill="#b7c5d6" font-size="17" font-weight="400" text-anchor="start">Testbench 11</text>
+    <rect x="222" y="211" width="74" height="30" rx="8" fill="#162233" stroke="#33455d"/>
+    <text x="259" y="232" fill="#b7c5d6" font-size="17" font-weight="650" text-anchor="middle">—</text>
+    <rect x="321" y="211" width="74" height="30" rx="8" fill="#183c33" stroke="#33455d"/>
+    <text x="358" y="232" fill="#8de0b9" font-size="17" font-weight="650" text-anchor="middle">Pass</text>
+    <rect x="420" y="211" width="74" height="30" rx="8" fill="#1c3047" stroke="#33455d"/>
+    <text x="457" y="232" fill="#9ac6ef" font-size="17" font-weight="650" text-anchor="middle">CI</text>
+    <rect x="519" y="211" width="74" height="30" rx="8" fill="#1c3047" stroke="#33455d"/>
+    <text x="556" y="232" fill="#9ac6ef" font-size="17" font-weight="650" text-anchor="middle">CI</text>
+    <text x="32" y="279" fill="#b7c5d6" font-size="17" font-weight="400" text-anchor="start">CI configured · Support by constraint · — unsupported</text>
+    <text x="32" y="303" fill="#b7c5d6" font-size="17" font-weight="400" text-anchor="start">Pass / Failed reflects the recorded result for that combination.</text>
+    <text x="32" y="327" fill="#b7c5d6" font-size="17" font-weight="400" text-anchor="start">Recorded 60b248c330 · 2026-12-13</text>
+  </g>
+</svg>

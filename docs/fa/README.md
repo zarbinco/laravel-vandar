@@ -16,7 +16,7 @@
 | 12      |                                    10 | 8.2–8.5          |
 | 13      |                                    11 | 8.3–8.5          |
 
-Laravel 12 حداقل نسخه‌ی Laravel پشتیبانی‌شده است. پشتیبانی Laravel 11 عمدا حذف شده است و این تغییر برای minor release بعدی، یعنی `v0.5.0`، مستند می‌شود. برای نصب آزاد این release line، Laravel 12 یا Laravel 13 لازم است.
+Laravel 12 حداقل نسخه‌ی Laravel پشتیبانی‌شده است. پشتیبانی Laravel 11 عمدا حذف شده است و این تغییر از نسخهٔ 1.0.0 اعمال شد. برای نسخه‌های فعلی، Laravel 12 یا Laravel 13 لازم است.
 
 Testbench فقط dependency توسعه است. اپلیکیشن‌ها Testbench را به‌عنوان package runtime نصب نمی‌کنند و Composer بر اساس نسخه‌ی PHP و Laravel اپلیکیشن، packageهای framework سازگار را انتخاب می‌کند.
 

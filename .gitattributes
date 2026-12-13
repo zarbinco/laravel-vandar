@@ -10,3 +10,7 @@
 /.gitattributes export-ignore
 /.gitignore export-ignore
 /REVIEW_NOTES.md export-ignore
+/assets/data export-ignore
+/docs/en/readme-visuals.md export-ignore
+/scripts/generate-readme-visuals.php export-ignore
+/scripts/readme-visuals export-ignore

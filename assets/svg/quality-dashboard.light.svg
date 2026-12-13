@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="540" viewBox="0 0 640 540" role="img" aria-labelledby="title description">
+  <title id="title">Engineering quality</title>
+  <desc id="description">The recorded verification shows a source commit, automated tests, assertions, six quality checks, and independently scaled charts of verified snapshots.</desc>
+  <g font-family="system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif">
+    <rect x="1" y="1" width="638" height="538" rx="16" fill="#f8fafc" stroke="#d4dee8"/>
+    <rect x="32" y="27" width="4" height="27" rx="2" fill="#27598b"/>
+    <text x="47" y="53" fill="#16253b" font-size="34" font-weight="700" text-anchor="start">Engineering quality</text>
+    <text x="32" y="81" fill="#47586d" font-size="19" font-weight="500" text-anchor="start">60b248c330 · 2026-12-13</text>
+    <text x="608" y="81" fill="#47586d" font-size="17" font-weight="600" text-anchor="end">Last recorded verification</text>
+    <rect x="32" y="99" width="282" height="85" rx="8" fill="#eaf2fa" stroke="#d4dee8"/>
+    <text x="50" y="143" fill="#16253b" font-size="42" font-weight="700" text-anchor="start">789</text>
+    <text x="50" y="177" fill="#47586d" font-size="19" font-weight="550" text-anchor="start">Automated tests</text>
+    <rect x="326" y="99" width="282" height="85" rx="8" fill="#eaf2fa" stroke="#d4dee8"/>
+    <text x="344" y="143" fill="#16253b" font-size="42" font-weight="700" text-anchor="start">5,038</text>
+    <text x="344" y="177" fill="#47586d" font-size="19" font-weight="550" text-anchor="start">Assertions</text>
+    <text x="32" y="209" fill="#47586d" font-size="17" font-weight="400" text-anchor="start">Failures 0 · Errors 0 · Skipped 0 · Incomplete 0</text>
+    <text x="32" y="239" fill="#16253b" font-size="22" font-weight="650" text-anchor="start">Quality gates</text>
+    <rect x="32" y="251" width="282" height="30" rx="8" fill="#ffffff" stroke="#d4dee8"/>
+    <text x="43" y="272" fill="#16253b" font-size="17" font-weight="500" text-anchor="start">PHPUnit</text>
+    <text x="303" y="272" fill="#176145" font-size="16" font-weight="650" text-anchor="end">Passed</text>
+    <rect x="326" y="251" width="282" height="30" rx="8" fill="#ffffff" stroke="#d4dee8"/>
+    <text x="337" y="272" fill="#16253b" font-size="17" font-weight="500" text-anchor="start">PHPStan / Larastan</text>
+    <text x="597" y="272" fill="#176145" font-size="16" font-weight="650" text-anchor="end">Passed</text>
+    <rect x="32" y="286" width="282" height="30" rx="8" fill="#ffffff" stroke="#d4dee8"/>
+    <text x="43" y="307" fill="#16253b" font-size="17" font-weight="500" text-anchor="start">Laravel Pint</text>
+    <text x="303" y="307" fill="#176145" font-size="16" font-weight="650" text-anchor="end">Passed</text>
+    <rect x="326" y="286" width="282" height="30" rx="8" fill="#ffffff" stroke="#d4dee8"/>
+    <text x="337" y="307" fill="#16253b" font-size="17" font-weight="500" text-anchor="start">Composer validation</text>
+    <text x="597" y="307" fill="#176145" font-size="16" font-weight="650" text-anchor="end">Passed</text>
+    <rect x="32" y="321" width="282" height="30" rx="8" fill="#ffffff" stroke="#d4dee8"/>
+    <text x="43" y="342" fill="#16253b" font-size="17" font-weight="500" text-anchor="start">Public API audit</text>
+    <text x="303" y="342" fill="#176145" font-size="16" font-weight="650" text-anchor="end">Passed</text>
+    <rect x="326" y="321" width="282" height="30" rx="8" fill="#ffffff" stroke="#d4dee8"/>
+    <text x="337" y="342" fill="#16253b" font-size="17" font-weight="500" text-anchor="start">Release audit</text>
+    <text x="597" y="342" fill="#176145" font-size="16" font-weight="650" text-anchor="end">Passed</text>
+    <text x="32" y="381" fill="#16253b" font-size="22" font-weight="650" text-anchor="start">Verification history</text>
+    <text x="608" y="381" fill="#47586d" font-size="17" font-weight="500" text-anchor="end">1 verified snapshot</text>
+    <rect x="32" y="394" width="282" height="94" rx="8" fill="#ffffff" stroke="#d4dee8"/>
+    <text x="46" y="419" fill="#16253b" font-size="18" font-weight="650" text-anchor="start">Tests</text>
+    <text x="299" y="419" fill="#47586d" font-size="17" font-weight="500" text-anchor="end">789</text>
+    <path d="M46 440 300 440" fill="none" stroke="#d4dee8"/>
+    <path d="M46 470 300 470" fill="none" stroke="#d4dee8"/>
+    <circle cx="173" cy="455" r="3" fill="#27598b"/>
+    <rect x="326" y="394" width="282" height="94" rx="8" fill="#ffffff" stroke="#d4dee8"/>
+    <text x="340" y="419" fill="#16253b" font-size="18" font-weight="650" text-anchor="start">Assertions</text>
+    <text x="593" y="419" fill="#47586d" font-size="17" font-weight="500" text-anchor="end">5,038</text>
+    <path d="M340 440 594 440" fill="none" stroke="#d4dee8"/>
+    <path d="M340 470 594 470" fill="none" stroke="#d4dee8"/>
+    <circle cx="467" cy="455" r="3" fill="#27598b"/>
+    <text x="32" y="517" fill="#47586d" font-size="17" font-weight="400" text-anchor="start">PHP 8.3.30 · Laravel 13.46.0 · PHPUnit 12.5.48</text>
+    <text x="608" y="517" fill="#47586d" font-size="17" font-weight="500" text-anchor="end">Local run</text>
+  </g>
+</svg>

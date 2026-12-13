@@ -1,0 +1,130 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "Laravel Vandar README verification data",
+    "oneOf": [
+        { "$ref": "#/$defs/metrics" },
+        { "$ref": "#/$defs/history" },
+        { "$ref": "#/$defs/sample" }
+    ],
+    "$defs": {
+        "commit": { "type": "string", "pattern": "^[a-f0-9]{40}$" },
+        "status": { "enum": ["passed", "failed", "unavailable"] },
+        "counter": { "type": "integer", "minimum": 0 },
+        "runtime": {
+            "type": "object",
+            "required": ["php", "laravel", "phpunit"],
+            "additionalProperties": false,
+            "properties": {
+                "php": { "type": "string", "pattern": "^8\\.3\\.[0-9]+" },
+                "laravel": { "type": "string", "pattern": "^13\\.[0-9]+\\.[0-9]+" },
+                "phpunit": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+" }
+            }
+        },
+        "tests": {
+            "type": "object",
+            "required": ["total", "assertions", "failures", "errors", "skipped", "incomplete"],
+            "additionalProperties": false,
+            "properties": {
+                "total": { "type": "integer", "minimum": 1 },
+                "assertions": { "$ref": "#/$defs/counter" },
+                "failures": { "const": 0 },
+                "errors": { "const": 0 },
+                "skipped": {
+                    "description": "JUnit marks both skipped and incomplete cases as skipped.",
+                    "$ref": "#/$defs/counter"
+                },
+                "incomplete": {
+                    "description": "Incomplete subset of skipped cases, or null when the report cannot distinguish them.",
+                    "oneOf": [{ "$ref": "#/$defs/counter" }, { "type": "null" }]
+                }
+            }
+        },
+        "sample": {
+            "type": "object",
+            "required": ["source_commit", "runtime", "tests"],
+            "additionalProperties": false,
+            "properties": {
+                "source_commit": { "$ref": "#/$defs/commit" },
+                "runtime": { "$ref": "#/$defs/runtime" },
+                "tests": { "$ref": "#/$defs/tests" }
+            }
+        },
+        "provenance": {
+            "type": "object",
+            "required": ["source_commit", "release", "verified_at", "source", "workflow_run"],
+            "properties": {
+                "source_commit": { "$ref": "#/$defs/commit" },
+                "release": { "type": ["string", "null"], "pattern": "^v?[0-9]+\\.[0-9]+\\.[0-9]+(-[A-Za-z0-9.]+)?$" },
+                "verified_at": { "type": "string", "format": "date", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+                "source": { "enum": ["local", "github-actions"] },
+                "workflow_run": { "type": ["integer", "null"], "minimum": 1 }
+            },
+            "if": { "properties": { "source": { "const": "local" } } },
+            "then": { "properties": { "workflow_run": { "type": "null" } } },
+            "else": { "properties": { "workflow_run": { "type": "integer" } } }
+        },
+        "gates": {
+            "type": "object",
+            "required": ["phpunit", "phpstan", "pint", "composer", "public_api", "release_audit"],
+            "additionalProperties": false,
+            "properties": {
+                "phpunit": { "$ref": "#/$defs/status" },
+                "phpstan": { "$ref": "#/$defs/status" },
+                "pint": { "$ref": "#/$defs/status" },
+                "composer": { "$ref": "#/$defs/status" },
+                "public_api": { "$ref": "#/$defs/status" },
+                "release_audit": { "$ref": "#/$defs/status" }
+            }
+        },
+        "compatibility": {
+            "type": "object",
+            "required": ["php", "laravel", "status"],
+            "additionalProperties": false,
+            "properties": {
+                "php": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+$" },
+                "laravel": { "type": "integer", "minimum": 1 },
+                "status": { "$ref": "#/$defs/status" }
+            }
+        },
+        "metrics": {
+            "allOf": [{ "$ref": "#/$defs/provenance" }],
+            "required": ["schema_version", "runtime", "tests", "quality_gates", "compatibility"],
+            "unevaluatedProperties": false,
+            "properties": {
+                "schema_version": { "const": 1 },
+                "runtime": { "oneOf": [{ "$ref": "#/$defs/runtime" }, { "type": "null" }] },
+                "tests": { "oneOf": [{ "$ref": "#/$defs/tests" }, { "type": "null" }] },
+                "quality_gates": { "$ref": "#/$defs/gates" },
+                "compatibility": { "type": "array", "items": { "$ref": "#/$defs/compatibility" } }
+            },
+            "if": { "properties": { "tests": { "type": "object" } } },
+            "then": {
+                "properties": {
+                    "runtime": { "$ref": "#/$defs/runtime" },
+                    "quality_gates": { "properties": { "phpunit": { "const": "passed" } } }
+                }
+            },
+            "else": { "properties": { "runtime": { "type": "null" } } }
+        },
+        "history": {
+            "type": "object",
+            "required": ["schema_version", "snapshots"],
+            "additionalProperties": false,
+            "properties": {
+                "schema_version": { "const": 1 },
+                "snapshots": {
+                    "type": "array",
+                    "items": {
+                        "allOf": [{ "$ref": "#/$defs/provenance" }],
+                        "required": ["runtime", "tests"],
+                        "unevaluatedProperties": false,
+                        "properties": {
+                            "runtime": { "$ref": "#/$defs/runtime" },
+                            "tests": { "$ref": "#/$defs/tests" }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

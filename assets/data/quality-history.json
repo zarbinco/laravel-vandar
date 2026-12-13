@@ -1,0 +1,25 @@
+{
+    "schema_version": 1,
+    "snapshots": [
+        {
+            "source_commit": "60b248c3302f28e379793ccbb8181836d2ab1669",
+            "release": null,
+            "verified_at": "2026-12-13",
+            "source": "local",
+            "workflow_run": null,
+            "runtime": {
+                "php": "8.3.30",
+                "laravel": "13.46.0",
+                "phpunit": "12.5.48"
+            },
+            "tests": {
+                "total": 789,
+                "assertions": 5038,
+                "failures": 0,
+                "errors": 0,
+                "skipped": 0,
+                "incomplete": 0
+            }
+        }
+    ]
+}

@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="440" viewBox="0 0 640 440" role="img" aria-labelledby="title description">
+  <title id="title">API coverage</title>
+  <desc id="description">The capabilities are grouped by their distinct SDK resources. Facade aliases share a resource.</desc>
+  <g font-family="system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif">
+    <rect x="1" y="1" width="638" height="438" rx="16" fill="#101826" stroke="#33455d"/>
+    <rect x="32" y="27" width="4" height="27" rx="2" fill="#9ac6ef"/>
+    <text x="47" y="53" fill="#eff5fc" font-size="34" font-weight="700" text-anchor="start">API coverage</text>
+    <text x="32" y="81" fill="#b7c5d6" font-size="19" font-weight="400" text-anchor="start">Vandar capabilities exposed by the SDK</text>
+    <rect x="32" y="100" width="282" height="136" rx="8" fill="#162233" stroke="#33455d"/>
+    <path transform="translate(48 117)" d="M4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Zm-2 5h20M6 15h4" fill="none" stroke="#9ac6ef" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="81" y="136" fill="#eff5fc" font-size="20" font-weight="650" text-anchor="start">Payments &amp; payouts</text>
+    <circle cx="51" cy="161" r="2" fill="#9ac6ef"/>
+    <text x="62" y="167" fill="#b7c5d6" font-size="19" font-weight="400" text-anchor="start">IPG payments &amp; refunds</text>
+    <circle cx="51" cy="185" r="2" fill="#9ac6ef"/>
+    <text x="62" y="191" fill="#b7c5d6" font-size="19" font-weight="400" text-anchor="start">Standard settlements</text>
+    <circle cx="51" cy="209" r="2" fill="#9ac6ef"/>
+    <text x="62" y="215" fill="#b7c5d6" font-size="19" font-weight="400" text-anchor="start">Queued &amp; batch payouts</text>
+    <rect x="326" y="100" width="282" height="136" rx="8" fill="#162233" stroke="#33455d"/>
+    <path transform="translate(342 117)" d="M4 7h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Zm5 0V4h6v3m-13 6h20m-10 0v2" fill="none" stroke="#9ac6ef" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="375" y="136" fill="#eff5fc" font-size="20" font-weight="650" text-anchor="start">Business &amp; customers</text>
+    <circle cx="345" cy="161" r="2" fill="#9ac6ef"/>
+    <text x="356" y="167" fill="#b7c5d6" font-size="19" font-weight="400" text-anchor="start">Business &amp; transactions</text>
+    <circle cx="345" cy="185" r="2" fill="#9ac6ef"/>
+    <text x="356" y="191" fill="#b7c5d6" font-size="19" font-weight="400" text-anchor="start">Customer profiles &amp; fields</text>
+    <circle cx="345" cy="209" r="2" fill="#9ac6ef"/>
+    <text x="356" y="215" fill="#b7c5d6" font-size="19" font-weight="400" text-anchor="start">Cards, IBANs &amp; wallets</text>
+    <rect x="32" y="248" width="282" height="136" rx="8" fill="#162233" stroke="#33455d"/>
+    <path transform="translate(48 265)" d="m2 8 10-5 10 5H2Zm2 12h16M6 11v6m6-6v6m6-6v6" fill="none" stroke="#9ac6ef" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="81" y="284" fill="#eff5fc" font-size="20" font-weight="650" text-anchor="start">Banking &amp; identity</text>
+    <circle cx="51" cy="309" r="2" fill="#9ac6ef"/>
+    <text x="62" y="315" fill="#b7c5d6" font-size="19" font-weight="400" text-anchor="start">IBAN &amp; card inquiries</text>
+    <circle cx="51" cy="333" r="2" fill="#9ac6ef"/>
+    <text x="62" y="339" fill="#b7c5d6" font-size="19" font-weight="400" text-anchor="start">KYC &amp; Shahkar</text>
+    <circle cx="51" cy="357" r="2" fill="#9ac6ef"/>
+    <text x="62" y="363" fill="#b7c5d6" font-size="19" font-weight="400" text-anchor="start">Identity &amp; company checks</text>
+    <rect x="326" y="248" width="282" height="136" rx="8" fill="#162233" stroke="#33455d"/>
+    <path transform="translate(342 265)" d="m12 3 10 5-10 5-10-5 10-5ZM2 12l10 5 10-5M2 16l10 5 10-5" fill="none" stroke="#9ac6ef" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="375" y="284" fill="#eff5fc" font-size="20" font-weight="650" text-anchor="start">Advanced services</text>
+    <circle cx="345" cy="309" r="2" fill="#9ac6ef"/>
+    <text x="356" y="315" fill="#b7c5d6" font-size="19" font-weight="400" text-anchor="start">Avand accounts &amp; cash-in</text>
+    <circle cx="345" cy="333" r="2" fill="#9ac6ef"/>
+    <text x="356" y="339" fill="#b7c5d6" font-size="19" font-weight="400" text-anchor="start">Subscriptions &amp; mandates</text>
+    <circle cx="345" cy="357" r="2" fill="#9ac6ef"/>
+    <text x="356" y="363" fill="#b7c5d6" font-size="19" font-weight="400" text-anchor="start">Direct Debit withdrawals</text>
+    <text x="32" y="411" fill="#b7c5d6" font-size="17" font-weight="400" text-anchor="start">13 distinct resource classes · aliases share a class</text>
+  </g>
+</svg>

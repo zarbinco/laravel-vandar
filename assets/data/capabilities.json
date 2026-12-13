@@ -1,0 +1,38 @@
+[
+    {
+        "id": "payments",
+        "title": "Payments & payouts",
+        "items": [
+            {"label": "IPG payments & refunds", "references": ["IpgResource::send", "RefundResource::create"]},
+            {"label": "Standard settlements", "references": ["SettlementResource::create"]},
+            {"label": "Queued & batch payouts", "references": ["QueuedSettlementResource::create", "BatchSettlementResource::create"]}
+        ]
+    },
+    {
+        "id": "business",
+        "title": "Business & customers",
+        "items": [
+            {"label": "Business & transactions", "references": ["BusinessResource::info", "BusinessResource::balance", "BusinessResource::transactions"]},
+            {"label": "Customer profiles & fields", "references": ["CustomerResource::list", "CustomerFieldResource::list"]},
+            {"label": "Cards, IBANs & wallets", "references": ["CardResource::list", "IbanResource::list", "CustomerResource::walletBalance"]}
+        ]
+    },
+    {
+        "id": "banking",
+        "title": "Banking & identity",
+        "items": [
+            {"label": "IBAN & card inquiries", "references": ["InquiryResource::iban", "InquiryResource::card"]},
+            {"label": "KYC & Shahkar", "references": ["InquiryResource::kyc", "InquiryResource::shahkar"]},
+            {"label": "Identity & company checks", "references": ["InquiryResource::nationalId", "InquiryResource::companyInformation"]}
+        ]
+    },
+    {
+        "id": "advanced",
+        "title": "Advanced services",
+        "items": [
+            {"label": "Avand accounts & cash-in", "references": ["AvandResource::statement", "AvandResource::code"]},
+            {"label": "Subscriptions & mandates", "references": ["SubscriptionResource::createAuthorization", "SubscriptionResource::authorizationUrl"]},
+            {"label": "Direct Debit withdrawals", "references": ["SubscriptionResource::createWithdrawal"]}
+        ]
+    }
+]

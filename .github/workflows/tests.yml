@@ -114,6 +114,29 @@ jobs:
             --testdox \
             --log-junit="build/test-results/junit.xml"
 
+      - name: Capture README quality metrics
+        id: readme-sample
+        if: >-
+          success() &&
+          github.event_name == 'push' &&
+          github.ref_type == 'branch' &&
+          github.ref_name == github.event.repository.default_branch &&
+          matrix.php == '8.3' && matrix.laravel == 13
+        continue-on-error: true
+        run: >-
+          php scripts/generate-readme-visuals.php
+          --capture-junit=build/test-results/junit.xml
+          --sample=build/visual-metrics/sample.json
+
+      - name: Upload README quality metrics
+        if: steps.readme-sample.outcome == 'success'
+        continue-on-error: true
+        uses: actions/upload-artifact@v6
+        with:
+          name: readme-visuals-phpunit-sample-attempt-${{ github.run_attempt }}
+          path: build/visual-metrics/sample.json
+          if-no-files-found: error
+
       - name: Upload PHPUnit results
         if: always()
         uses: actions/upload-artifact@v6

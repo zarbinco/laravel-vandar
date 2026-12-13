@@ -11,7 +11,7 @@
 | 12      |                           10 | 8.2–8.5       |
 | 13      |                           11 | 8.3–8.5       |
 
-Laravel 12 is now the minimum supported Laravel version. Laravel 11 support was intentionally removed for the next minor release, recommended as `v0.5.0`. Laravel 12 or Laravel 13 is required for new unrestricted installs of this release line.
+Laravel 12 is now the minimum supported Laravel version. Laravel 11 support was intentionally removed in v1.0.0. Laravel 12 or Laravel 13 is required for the current release line.
 
 Testbench is a development dependency only. Applications do not install Testbench as a runtime package. Laravel 13 requires PHP 8.3 or newer, and Laravel 12 consumers can continue using PHP 8.2.
 

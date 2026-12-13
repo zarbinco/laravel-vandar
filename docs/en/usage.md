@@ -4,7 +4,7 @@
 
 Laravel Vandar SDK is developed and maintained by Zarbin ITD Company. Examples use fake placeholder values only.
 
-The package is pre-1.0. Review `CHANGELOG.md`, `UPGRADE.md`, and the endpoint support matrix before upgrading early releases.
+Before upgrading, check the [changelog](../../CHANGELOG.md), [upgrade guide](../../UPGRADE.md), and [endpoint support matrix](endpoint-support.md).
 
 ## Package Boundary
 

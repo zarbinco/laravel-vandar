@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites>
+  <testsuite name="Feature" tests="4" assertions="9" errors="0" failures="1" skipped="1">
+    <testsuite name="Feature examples" tests="4" assertions="9" errors="0" failures="1" skipped="1">
+      <testcase name="first" assertions="4"/>
+      <testcase name="second" assertions="4"/>
+      <testcase name="third" assertions="1"><failure>Example mismatch</failure></testcase>
+      <testcase name="fourth" assertions="0"><skipped/></testcase>
+    </testsuite>
+  </testsuite>
+  <testsuite name="Unit" tests="2" assertions="4" errors="1" failures="0" skipped="0">
+    <testcase name="first" assertions="4"/>
+    <testcase name="second" assertions="0"><error>Example error</error></testcase>
+  </testsuite>
+</testsuites>
