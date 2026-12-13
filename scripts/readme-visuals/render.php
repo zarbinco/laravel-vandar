@@ -32,27 +32,26 @@ function readmeApiCoverage(string $theme, array $capabilities): string
 {
     $groups = $capabilities['groups'];
     $lineCount = max(array_map(static fn (array $group): int => count($group['items']), $groups));
-    $cardHeight = 64 + 24 * $lineCount;
-    $bottom = 100 + (int) ceil(count($groups) / 2) * ($cardHeight + 12);
-    $svg = new ReadmeSvg($theme, $bottom + 44, 'API coverage', 'The capabilities are grouped by their distinct SDK resources. Facade aliases share a resource.');
-    $svg->label(32, 81, 'Vandar capabilities exposed by the SDK', 19, 'muted');
-
+    $rowHeight = 33 + 19 * $lineCount;
+    $gridHeight = (int) ceil(count($groups) / 2) * $rowHeight;
+    $svg = new ReadmeSvg($theme, $gridHeight + 20, 'API coverage', 'Supported capabilities grouped by service. The resource class total counts each class once, including classes exposed by more than one facade alias.');
     $icons = ['payments' => 'card', 'business' => 'briefcase', 'banking' => 'building', 'advanced' => 'layers'];
 
     foreach ($groups as $index => $group) {
-        $x = 32 + 294 * ($index % 2);
-        $y = 100 + intdiv($index, 2) * ($cardHeight + 12);
-        $svg->card($x, $y, 282, $cardHeight);
-        $svg->icon($icons[$group['id']] ?? 'layers', $x + 16, $y + 17);
-        $svg->label($x + 49, $y + 36, $group['title'], 20, 'ink', 650);
+        $x = 329 * ($index % 2);
+        $y = intdiv($index, 2) * $rowHeight;
+        $svg->icon($icons[$group['id']] ?? 'layers', $x + 1, $y + 6);
+        $svg->label($x + 26, $y + 21, $group['title'], 19, 'ink', 650);
 
         foreach ($group['items'] as $line => $item) {
-            $svg->dot($x + 19, $y + 61 + $line * 24, 2, 'accent');
-            $svg->label($x + 30, $y + 67 + $line * 24, $item, 19, 'muted');
+            $svg->label($x + 26, $y + 42 + $line * 19, $item, 17, 'muted');
         }
     }
 
-    $svg->label(32, $bottom + 15, $capabilities['resource_count'].' distinct resource classes · aliases share a class', 17, 'muted');
+    for ($y = $rowHeight - 2; $y < $gridHeight; $y += $rowHeight) {
+        $svg->rule(0, $y, 640, $y);
+    }
+    $svg->label(0, $gridHeight + 12, $capabilities['resource_count'].' distinct resource classes', 16, 'muted');
 
     return $svg->document();
 }
@@ -61,26 +60,34 @@ function readmeQualityDashboard(string $theme, array $metrics, array $history): 
 {
     $tests = $metrics['tests'] ?? null;
     $gates = $metrics['quality_gates'] ?? [];
+    $failed = in_array('failed', $gates, true);
+    $historyWindow = array_slice($history, -8);
+    $snapshotCount = count($historyWindow);
+    $showTrend = $snapshotCount >= 2;
+    $footerY = $showTrend ? 238 : 190;
     $labels = [
         'phpunit' => 'PHPUnit',
-        'phpstan' => 'PHPStan / Larastan',
-        'pint' => 'Laravel Pint',
-        'composer' => 'Composer validation',
+        'phpstan' => 'PHPStan',
+        'pint' => 'Pint',
+        'composer' => 'Composer',
         'public_api' => 'Public API audit',
         'release_audit' => 'Release audit',
     ];
-    $svg = new ReadmeSvg($theme, 540, 'Engineering quality', 'The recorded verification shows a source commit, automated tests, assertions, six quality checks, and independently scaled charts of verified snapshots.');
+    $description = 'Recorded source and runtime, automated tests, assertions, and six quality checks.';
+    if ($showTrend) {
+        $description .= ' Two independently scaled charts compare verified snapshots.';
+    }
+    $svg = new ReadmeSvg($theme, $footerY + 9, 'Engineering quality', $description);
     $reference = isset($metrics['source_commit'], $metrics['verified_at'])
         ? substr($metrics['source_commit'], 0, 10).' · '.$metrics['verified_at']
         : 'No verification recorded';
-    $svg->label(32, 81, $reference, 19, 'muted', 500);
-    $svg->label(608, 81, in_array('failed', $gates, true) ? 'Recorded check failed' : 'Last recorded verification', 17, in_array('failed', $gates, true) ? 'bad' : 'muted', 600, 'end');
+    $svg->label(2, 17, $reference, 16, 'muted', 500);
+    $svg->label(638, 17, $failed ? 'Recorded check failed' : 'Last recorded verification', 16, $failed ? 'bad' : 'muted', 500, 'end');
 
     foreach (['total' => 'Automated tests', 'assertions' => 'Assertions'] as $key => $title) {
-        $x = $key === 'total' ? 32 : 326;
-        $svg->card($x, 99, 282, 85, 'tint');
-        $svg->label($x + 18, 143, isset($tests[$key]) ? number_format($tests[$key]) : '—', 42, 'ink', 700);
-        $svg->label($x + 18, 177, $title, 19, 'muted', 550);
+        $x = $key === 'total' ? 2 : 329;
+        $svg->label($x, 54, isset($tests[$key]) ? number_format($tests[$key]) : '—', 32, 'ink', 700);
+        $svg->label($x, 82, $title, 18, 'muted', 550);
     }
 
     $resultSummary = 'Structured test results unavailable for this run';
@@ -91,113 +98,95 @@ function readmeQualityDashboard(string $theme, array $metrics, array $history): 
             : 'Skipped '.$tests['skipped'].' · Incomplete '.$incomplete;
         $resultSummary = 'Failures '.$tests['failures'].' · Errors '.$tests['errors'].' · '.$completion;
     }
-    $svg->label(32, 209, $resultSummary, 17, 'muted');
-    $svg->label(32, 239, 'Quality gates', 22, 'ink', 650);
+    $svg->label(2, 102, $resultSummary, 16, 'muted');
+    $svg->rule(0, 113, 640, 113);
 
     foreach (array_keys($labels) as $index => $key) {
-        $x = 32 + 294 * ($index % 2);
-        $y = 251 + intdiv($index, 2) * 35;
-        $status = $gates[$key] ?? 'unavailable';
-        [$statusLabel, $color] = match ($status) {
+        $x = 217 * ($index % 3);
+        $y = 134 + intdiv($index, 3) * 24;
+        [$statusLabel, $color] = match ($gates[$key] ?? 'unavailable') {
             'passed' => ['Passed', 'good'],
             'failed' => ['Failed', 'bad'],
             default => ['Unavailable', 'muted'],
         };
-        $svg->card($x, $y, 282, 30);
-        $svg->label($x + 11, $y + 21, $labels[$key], 17, 'ink', 500);
-        $svg->label($x + 271, $y + 21, $statusLabel, 16, $color, 650, 'end');
+        $svg->dot($x + 4, $y - 5, 3, $color);
+        $svg->label($x + 14, $y, $labels[$key], 16, 'ink', 550);
+        $svg->label($x + 202, $y, $statusLabel, 15, $color, 550, 'end');
     }
+    $svg->rule(0, 170, 640, 170);
 
-    $historyWindow = array_slice($history, -8);
-    $snapshotCount = count($historyWindow);
-    $svg->label(32, 381, 'Verification history', 22, 'ink', 650);
-    $svg->label(608, 381, $snapshotCount.' verified snapshot'.($snapshotCount === 1 ? '' : 's'), 17, 'muted', 500, 'end');
-    $svg->historyChart(32, 394, 'Tests', array_column(array_column($historyWindow, 'tests'), 'total'));
-    $svg->historyChart(326, 394, 'Assertions', array_column(array_column($historyWindow, 'tests'), 'assertions'));
-
+    $source = match ($metrics['source'] ?? null) {
+        'github-actions' => 'GitHub Actions',
+        'local' => 'Local run',
+        default => '',
+    };
+    if ($showTrend) {
+        $historicalTests = array_column($historyWindow, 'tests');
+        $svg->historyChart(2, 191, 'Tests', array_column($historicalTests, 'total'));
+        $svg->historyChart(329, 191, 'Assertions', array_column($historicalTests, 'assertions'));
+        $source = $snapshotCount.' verified snapshots'.($source === '' ? '' : ' · '.$source);
+    }
     $runtime = $metrics['runtime'] ?? null;
     $runtimeLabel = $runtime === null ? 'Runtime details unavailable' : 'PHP '.$runtime['php'].' · Laravel '.$runtime['laravel'].' · PHPUnit '.$runtime['phpunit'];
-    $svg->label(32, 517, $runtimeLabel, 17, 'muted');
-    $svg->label(608, 517, ($metrics['source'] ?? null) === 'github-actions' ? 'GitHub Actions' : (($metrics['source'] ?? null) === 'local' ? 'Local run' : ''), 17, 'muted', 500, 'end');
+    $svg->label(2, $footerY, $runtimeLabel, 15, 'muted');
+    $svg->label(638, $footerY, $source, 15, 'muted', 500, 'end');
 
     return $svg->document();
 }
 
 function readmeTokenLifecycle(string $theme): string
 {
-    $svg = new ReadmeSvg($theme, 385, 'Token lifecycle', 'Authentication resolves a stored token, can refresh before a request when configured, and supports an optional eligible replay after a 401. The application owns credential provisioning and scheduling.');
-    $svg->label(32, 81, 'From an authenticated request to a structured response', 19, 'muted');
-
+    $svg = new ReadmeSvg($theme, 108, 'Token lifecycle', 'The SDK resolves an access token from the configured store. Pre-request refresh and safe-method 401 recovery are opt-in. The application owns credential provisioning and scheduling.');
     $steps = [
         ['key', 'Resolve token', 'Config, cache or', 'custom store'],
-        ['refresh', 'Optional refresh', 'Uses stored expiry', 'Off by default'],
-        ['send', 'Send request', 'Structured', 'API response'],
+        ['refresh', 'Refresh if due', 'Opt-in before dispatch', 'Uses recorded expiry'],
+        ['send', 'Send request', 'Structured response', 'or API error'],
+        ['refresh', 'Recover on 401', 'Opt-in for safe calls', 'At most one replay'],
     ];
 
     foreach ($steps as $index => [$icon, $title, $lineOne, $lineTwo]) {
-        $x = 32 + $index * 200;
-        $svg->card($x, 103, 176, 113, $index === 1 ? 'tint' : 'card');
-        $svg->icon($icon, $x + 15, 114);
-        $svg->label($x + 15, 159, $title, 20, 'ink', 650);
-        $svg->label($x + 15, 182, $lineOne, 18, 'muted');
-        $svg->label($x + 15, 203, $lineTwo, 18, 'muted');
+        $x = 162 * $index;
+        $svg->icon($icon, $x + 1, 4);
+        $svg->label($x, 45, $title, 18, 'ink', 650);
+        $svg->label($x, 66, $lineOne, 15, 'muted');
+        $svg->label($x, 85, $lineTwo, 15, 'muted');
 
-        if ($index < 2) {
-            $svg->arrow($x + 180, 160, 16);
+        if ($index < 3) {
+            $svg->arrow($x + 140, 13);
         }
     }
-
-    $svg->card(32, 229, 282, 91);
-    $svg->label(47, 255, 'Refresh coordination', 20, 'ink', 650);
-    $svg->label(47, 279, 'Shared lock when available', 18, 'muted');
-    $svg->label(47, 301, 'Optional strict locking', 18, 'muted');
-    $svg->card(326, 229, 282, 91);
-    $svg->label(341, 255, 'Recovery after 401', 20, 'ink', 650);
-    $svg->label(341, 279, 'Off by default, safe methods', 18, 'muted');
-    $svg->label(341, 301, 'Up to one eligible replay', 18, 'muted');
-    $svg->label(32, 346, 'Optional fail-fast for missing tokens. Apps schedule refresh.', 17, 'muted');
-    $svg->label(32, 368, 'Refresh failures include sanitized reasons.', 17, 'muted');
+    $svg->rule(0, 103, 640, 103);
 
     return $svg->document();
 }
 
 function readmeSdkBoundary(string $theme): string
 {
-    $svg = new ReadmeSvg($theme, 316, 'SDK and application', 'The SDK handles Vandar API transport and integration helpers. The application owns authorization, payment workflows, persistence, the ledger, idempotency, and reconciliation.');
-    $svg->label(32, 81, 'Responsibilities in a payment integration', 19, 'muted');
-
+    $svg = new ReadmeSvg($theme, 125, 'SDK and application responsibilities', 'The SDK handles Vandar API transport and integration helpers. The application owns authorization, payment workflows, persistence, the ledger, idempotency, and reconciliation.');
     $roles = [
-        ['briefcase', 'Laravel Vandar SDK', [
-            'API requests and responses',
-            'Token lifecycle controls',
-            'Retries and redaction',
-            'API errors and testing fakes',
+        ['SDK responsibilities', [
+            'API requests, responses and errors',
+            'Token lifecycle, retries and redaction',
+            'Testing fakes',
             'Reason codes and validation',
         ]],
-        ['layers', 'Your application', [
-            'Authorization and rules',
-            'Payment state and ledger',
-            'Match and store payments',
-            'Business-level idempotency',
+        ['Application responsibilities', [
+            'Authorization and business rules',
+            'Payment state, ledger and records',
+            'Matching and idempotency',
             'Reconciliation and workflows',
         ]],
     ];
 
-    foreach ($roles as $index => [$icon, $title, $items]) {
-        $x = 32 + $index * 294;
-        $svg->card($x, 102, 282, 184);
-        $svg->icon($icon, $x + 15, 117);
-        $svg->label($x + 48, 137, $title, 20, 'ink', 650);
-        $svg->rule($x + 15, 149, $x + 267, 149);
+    foreach ($roles as $index => [$title, $items]) {
+        $x = 2 + 327 * $index;
+        $svg->label($x, 22, $title, 19, 'ink', 650);
 
         foreach ($items as $line => $item) {
-            $svg->dot($x + 18, 167 + $line * 23, 2, 'accent');
-            $svg->label($x + 26, 173 + $line * 23, $item, 18, 'muted');
+            $svg->label($x, 47 + $line * 21, $item, 17, 'muted');
         }
     }
-
-    $svg->rule(320, 127, 320, 261);
-    $svg->dot(320, 194, 2, 'accent');
+    $svg->rule(310, 6, 310, 117);
 
     return $svg->document();
 }
@@ -206,59 +195,63 @@ function readmeSupportMatrix(string $theme, array $compatibility, array $metrics
 {
     $versionBlocks = array_chunk($compatibility['php_versions'], 4);
     $rows = $compatibility['rows'];
-    $matrixHeight = 37 + 57 * count($rows);
-    $footer = 110 + count($versionBlocks) * ($matrixHeight + 13);
-    $svg = new ReadmeSvg($theme, $footer + 88, 'Compatibility and CI', 'Composer constraints define support. The matrix distinguishes configured CI combinations, successful or failed recorded checks, and unsupported combinations.');
-    $svg->label(32, 81, 'PHP '.$compatibility['php_constraint'].' · Laravel '.$compatibility['laravel_constraint'].' · Testbench '.$compatibility['testbench_constraint'], 18, 'muted');
-
+    $matrixHeight = 30 + 28 * count($rows);
+    $footerY = count($versionBlocks) * ($matrixHeight + 8) + 20;
+    $description = 'Composer constraints: PHP '.$compatibility['php_constraint'].', Laravel '.$compatibility['laravel_constraint'].', Testbench '.$compatibility['testbench_constraint'].'. The matrix distinguishes configured CI, recorded outcomes, and unsupported combinations.';
     $verified = [];
-
     foreach ($metrics['compatibility'] ?? [] as $result) {
-        $verified[$result['laravel']][implode('.', array_slice(explode('.', $result['php']), 0, 2))] = $result['status'];
+        $version = implode('.', array_slice(explode('.', $result['php']), 0, 2));
+        $verified[$result['laravel']][$version] = $result['status'];
     }
 
+    $reference = '';
+    if ($verified !== [] && isset($metrics['source_commit'], $metrics['verified_at'])) {
+        $reference = 'Run '.substr($metrics['source_commit'], 0, 10);
+        $description .= ' Recorded '.$metrics['source_commit'].' on '.$metrics['verified_at'].'.';
+    }
+    $svg = new ReadmeSvg($theme, $footerY + 9, 'Compatibility and CI', $description);
+
     foreach ($versionBlocks as $block => $phpVersions) {
-        $top = 103 + $block * ($matrixHeight + 13);
-        $svg->card(32, $top, 576, $matrixHeight);
-        $svg->label(49, $top + 25, 'Framework', 18, 'muted', 650);
-        $cellWidth = intdiv(398, count($phpVersions));
+        $top = $block * ($matrixHeight + 8);
+        $svg->label(0, $top + 21, 'Laravel', 17, 'ink', 650);
+        $svg->label(144, $top + 21, 'Testbench', 17, 'ink', 650, 'middle');
+        $cellWidth = intdiv(430, count($phpVersions));
 
         foreach ($phpVersions as $column => $version) {
-            $x = 210 + (int) floor($cellWidth / 2) + $cellWidth * $column;
-            $svg->label($x, $top + 25, 'PHP '.$version, 18, 'muted', 650, 'middle');
+            $x = 208 + intdiv($cellWidth, 2) + $cellWidth * $column;
+            $svg->label($x, $top + 21, 'PHP '.$version, 17, 'ink', 650, 'middle');
         }
+        $svg->rule(0, $top + 28, 640, $top + 28);
 
         foreach ($rows as $rowIndex => $row) {
-            $y = $top + 37 + 57 * $rowIndex;
-            $svg->rule(33, $y, 607, $y);
-            $svg->label(49, $y + 24, 'Laravel '.$row['laravel'], 21, 'ink', 630);
-            $svg->label(49, $y + 45, 'Testbench '.$row['testbench'], 17, 'muted');
+            $y = $top + 48 + 28 * $rowIndex;
+            $svg->label(0, $y, (string) $row['laravel'], 18, 'ink', 600);
+            $svg->label(144, $y, (string) $row['testbench'], 18, 'muted', 500, 'middle');
 
             foreach ($phpVersions as $column => $version) {
-                $x = 210 + (int) floor($cellWidth / 2) + $cellWidth * $column;
+                $x = 208 + intdiv($cellWidth, 2) + $cellWidth * $column;
                 $status = $row['cells'][$version];
                 $evidence = $verified[$row['laravel']][$version] ?? null;
                 if ($status !== 'unsupported' && in_array($evidence, ['passed', 'failed'], true)) {
                     $status = $evidence;
                 }
 
-                [$label, $color, $fill] = match ($status) {
-                    'passed' => ['Pass', 'good', 'positive'],
-                    'failed' => ['Failed', 'bad', 'negative'],
-                    'configured' => ['CI', 'accent', 'tint'],
-                    'supported' => ['Support', 'muted', 'card'],
-                    default => ['—', 'muted', 'card'],
+                [$label, $color] = match ($status) {
+                    'passed' => ['Pass', 'good'],
+                    'failed' => ['Fail', 'bad'],
+                    'configured' => ['CI', 'accent'],
+                    'supported' => ['Support', 'muted'],
+                    default => ['—', 'muted'],
                 };
-                $svg->card($x - 37, $y + 14, 74, 30, $fill);
-                $svg->label($x, $y + 35, $label, 17, $color, 650, 'middle');
+                $svg->label($x, $y, $label, 17, $color, 600, 'middle');
             }
+            $svg->rule(0, $y + 8, 640, $y + 8);
         }
     }
 
-    $svg->label(32, $footer + 5, 'CI configured · Support by constraint · — unsupported', 17, 'muted');
-    $svg->label(32, $footer + 29, 'Pass / Failed reflects the recorded result for that combination.', 17, 'muted');
-    if ($verified !== [] && isset($metrics['source_commit'], $metrics['verified_at'])) {
-        $svg->label(32, $footer + 53, 'Recorded '.substr($metrics['source_commit'], 0, 10).' · '.$metrics['verified_at'], 17, 'muted');
+    $svg->label(2, $footerY, 'Pass/Fail recorded · CI listed · Support by constraint · — unsupported', 16, 'muted');
+    if ($reference !== '') {
+        $svg->label(638, $footerY, $reference, 16, 'muted', 500, 'end');
     }
 
     return $svg->document();
@@ -266,27 +259,25 @@ function readmeSupportMatrix(string $theme, array $compatibility, array $metrics
 
 function readmeMoneyMovingSafety(string $theme): string
 {
-    $svg = new ReadmeSvg($theme, 391, 'Money-moving safety', 'The SDK protects selected financial calls from automatic replay and provides redaction, token coordination, opt-in validation, and structured failures. The application reconciles uncertain outcomes.');
-    $svg->label(32, 81, 'SDK safeguards and the application’s reconciliation role', 19, 'muted');
-
-    $cards = [
-        ['refresh', 'Retry controls', 'Protected calls have automatic', 'replay disabled.'],
-        ['eye', 'Redacted diagnostics', 'Known sensitive values are', 'masked in SDK diagnostics.'],
-        ['lock', 'Token coordination', 'Refresh locking can coordinate', 'workers through a shared cache.'],
-        ['check', 'Explicit validation', 'Opt-in settlement reason checks', 'run before dispatch.'],
-        ['file', 'Structured failures', 'Response and exception types', 'expose failure details.'],
-        ['layers', 'App reconciliation', 'Resolve unknown outcomes', 'against your payment records.'],
+    $svg = new ReadmeSvg($theme, 121, 'Money-moving safety', 'Selected financial calls have automatic replay disabled. SDK redaction, refresh locking, opt-in validation, and structured failures help applications handle requests. The application reconciles uncertain outcomes.');
+    $features = [
+        ['refresh', 'Retry controls', 'Protected calls skip replay'],
+        ['eye', 'Redacted diagnostics', 'Known sensitive values masked'],
+        ['lock', 'Refresh locking', 'With a lock-capable cache'],
+        ['check', 'Reason validation', 'Opt-in before dispatch'],
+        ['file', 'Structured failures', 'Responses and exceptions'],
+        ['layers', 'App reconciliation', 'Resolve uncertain outcomes'],
     ];
 
-    foreach ($cards as $index => [$icon, $title, $lineOne, $lineTwo]) {
-        $x = 32 + 294 * ($index % 2);
-        $y = 101 + intdiv($index, 2) * 89;
-        $svg->card($x, $y, 282, 80);
-        $svg->icon($icon, $x + 15, $y + 10);
-        $svg->label($x + 48, $y + 31, $title, 20, 'ink', 650);
-        $svg->label($x + 15, $y + 53, $lineOne, 17, 'muted');
-        $svg->label($x + 15, $y + 72, $lineTwo, 17, 'muted');
+    foreach ($features as $index => [$icon, $title, $detail]) {
+        $x = 215 * ($index % 3);
+        $y = 60 * intdiv($index, 3);
+        $svg->icon($icon, $x + 1, $y + 6);
+        $svg->label($x + 24, $y + 22, $title, 17, 'ink', 650);
+        $svg->label($x, $y + 45, $detail, 15, 'muted');
     }
+    $svg->rule(0, 55, 640, 55);
+    $svg->rule(0, 115, 640, 115);
 
     return $svg->document();
 }
@@ -294,42 +285,26 @@ function readmeMoneyMovingSafety(string $theme): string
 function readmeReasonCodes(string $theme, array $catalog): string
 {
     $helpers = $catalog['helpers'];
-    $tools = [];
-    foreach (['normalize' => 'Normalize input', 'rules' => 'Laravel rules', 'require' => 'Strict validation'] as $method => $label) {
-        if (in_array($method, $helpers, true)) {
-            $tools[] = $label;
-        }
-    }
-    if ($catalog['typed_dto']) {
-        $tools[] = 'Typed settlement DTO';
-    }
+    $languages = implode(' and ', $catalog['languages']);
+    $svg = new ReadmeSvg($theme, 95, 'Settlement reason codes', 'The bundled catalog uses separate backed PHP enums for current and historical settlement reasons. Strict validation accepts current codes, and historical lookups preserve legacy values and meanings.');
+    $svg->label(0, 43, number_format($catalog['current']), 32, 'ink', 700);
+    $svg->label(0, 68, 'Current codes', 18, 'muted', 550);
+    $svg->label(157, 43, number_format($catalog['legacy']), 32, 'ink', 700);
+    $svg->label(157, 68, 'Legacy codes', 18, 'muted', 550);
+    $svg->rule(140, 9, 140, 84);
+    $svg->rule(299, 9, 299, 84);
 
-    $panels = [
-        [32, 'tint', $catalog['current'], 'Current codes', in_array('options', $helpers, true) ? 'For new settlement forms' : 'Native PHP backed enum'],
-        [326, 'card', $catalog['legacy'], 'Legacy codes', in_array('title', $helpers, true) ? 'For receipts and reports' : 'Native PHP backed enum'],
-    ];
-    $height = 308 + (int) ceil(count($tools) / 2) * 24;
-    $svg = new ReadmeSvg($theme, $height, 'Settlement reason codes', 'The bundled catalog uses separate backed enums for current and historical settlement reasons. Strict validation accepts current codes, and historical lookups preserve legacy values and meanings.');
-    $svg->label(32, 81, 'A bundled catalog backed by two PHP enums', 19, 'muted');
+    $svg->label(319, 26, $languages.' labels', 17, 'ink', 600);
+    $svg->label(319, 48, $catalog['typed_dto'] ? 'PHP enums · Typed settlement DTO' : 'PHP enums', 16, 'muted');
 
-    foreach ($panels as [$x, $fill, $count, $title, $description]) {
-        $svg->card($x, 102, 282, 118, $fill);
-        $svg->label($x + 17, 146, number_format($count), 42, 'ink', 700);
-        $svg->label($x + 17, 184, $title, 23, 'ink', 650);
-        $svg->label($x + 17, 208, $description, 18, 'muted');
-    }
-
-    $languageNames = implode(' and ', $catalog['languages']);
-    $svg->label(32, 249, $languageNames.' labels', 20, 'ink', 650);
-
-    foreach (array_chunk($tools, 2) as $index => $row) {
-        $svg->label(32, 274 + $index * 24, implode(' · ', $row), 19, 'muted');
-    }
-
+    $features = [];
     if (in_array('require', $helpers, true)) {
-        $svg->label(32, $height - 36, 'Strict checks accept current codes only.', 17, 'muted');
+        $features[] = 'Current-code validation';
     }
-    $svg->label(32, $height - 13, 'Legacy codes keep their original values and meanings.', 17, 'muted');
+    if (in_array('title', $helpers, true)) {
+        $features[] = 'Historical lookup';
+    }
+    $svg->label(319, 70, implode(' · ', $features), 16, 'muted');
 
     return $svg->document();
 }
@@ -340,14 +315,20 @@ final class ReadmeSvg
 
     private const PALETTES = [
         'light' => [
-            'background' => '#f8fafc', 'card' => '#ffffff', 'border' => '#d4dee8',
-            'ink' => '#16253b', 'muted' => '#47586d', 'accent' => '#27598b', 'tint' => '#eaf2fa',
-            'good' => '#176145', 'positive' => '#e7f4ed', 'bad' => '#a52235', 'negative' => '#fcecf0',
+            'border' => '#d1d9e0',
+            'ink' => '#1f2328',
+            'muted' => '#4b5561',
+            'accent' => '#1767b4',
+            'good' => '#1a6a3d',
+            'bad' => '#a52235',
         ],
         'dark' => [
-            'background' => '#101826', 'card' => '#162233', 'border' => '#33455d',
-            'ink' => '#eff5fc', 'muted' => '#b7c5d6', 'accent' => '#9ac6ef', 'tint' => '#1c3047',
-            'good' => '#8de0b9', 'positive' => '#183c33', 'bad' => '#ffadba', 'negative' => '#422633',
+            'border' => '#3d444d',
+            'ink' => '#e6edf3',
+            'muted' => '#b1bac4',
+            'accent' => '#79b8f5',
+            'good' => '#79d49b',
+            'bad' => '#ffadba',
         ],
     ];
 
@@ -377,17 +358,9 @@ final class ReadmeSvg
         private readonly string $description,
     ) {
         $this->palette = self::PALETTES[$theme];
-        $this->card(1, 1, self::WIDTH - 2, $height - 2, 'background', 16);
-        $this->elements[] = '<rect x="32" y="27" width="4" height="27" rx="2" fill="'.$this->palette['accent'].'"/>';
-        $this->label(47, 53, $title, 34, 'ink', 700);
     }
 
-    public function card(int $x, int $y, int $width, int $height, string $fill = 'card', int $radius = 8): void
-    {
-        $this->elements[] = '<rect x="'.$x.'" y="'.$y.'" width="'.$width.'" height="'.$height.'" rx="'.$radius.'" fill="'.$this->palette[$fill].'" stroke="'.$this->palette['border'].'"/>';
-    }
-
-    public function label(int $x, int $y, string $text, int $size = 19, string $color = 'ink', int $weight = 400, string $anchor = 'start'): void
+    public function label(int $x, int $y, string $text, int $size, string $color = 'ink', int $weight = 400, string $anchor = 'start'): void
     {
         $this->elements[] = '<text x="'.$x.'" y="'.$y.'" fill="'.$this->palette[$color].'" font-size="'.$size.'" font-weight="'.$weight.'" text-anchor="'.$anchor.'">'.self::escape($text).'</text>';
     }
@@ -404,49 +377,36 @@ final class ReadmeSvg
 
     public function icon(string $name, int $x, int $y): void
     {
-        $this->elements[] = '<path transform="translate('.$x.' '.$y.')" d="'.self::ICONS[$name].'" fill="none" stroke="'.$this->palette['accent'].'" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>';
+        $this->elements[] = '<path transform="translate('.$x.' '.$y.') scale(.74)" d="'.self::ICONS[$name].'" fill="none" stroke="'.$this->palette['muted'].'" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>';
     }
 
-    public function arrow(int $x, int $y, int $length): void
+    public function arrow(int $x, int $y): void
     {
-        $end = $x + $length;
-        $this->elements[] = '<path d="M'.$x.' '.$y.'H'.$end.'m-5-5 5 5-5 5" fill="none" stroke="'.$this->palette['accent'].'" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>';
+        $this->elements[] = '<path d="M'.$x.' '.$y.'h12m-4-4 4 4-4 4" fill="none" stroke="'.$this->palette['accent'].'" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>';
     }
 
-    /** @param list<int> $values */
+    /** @param list<int> $values Two or more verified counts */
     public function historyChart(int $x, int $y, string $label, array $values): void
     {
-        $this->card($x, $y, 282, 94);
-        $this->label($x + 14, $y + 25, $label, 18, 'ink', 650);
-
-        if ($values === []) {
-            $this->label($x + 14, $y + 65, 'No verified snapshots', 17, 'muted');
-
-            return;
-        }
-
         $minimum = min($values);
         $maximum = max($values);
         $rangeLabel = $minimum === $maximum ? number_format($minimum) : number_format($minimum).'–'.number_format($maximum);
-        $this->label($x + 267, $y + 25, $rangeLabel, 17, 'muted', 500, 'end');
-        $this->rule($x + 14, $y + 46, $x + 268, $y + 46);
-        $this->rule($x + 14, $y + 76, $x + 268, $y + 76);
+        $this->label($x, $y, $label, 16, 'ink', 600);
+        $this->label($x, $y + 19, $rangeLabel, 15, 'muted');
+        $this->rule($x + 158, $y + 18, $x + 306, $y + 18);
+
         $count = count($values);
         $points = [];
-
         foreach ($values as $index => $value) {
-            $pointX = $x + 19 + ($count === 1 ? 122 : (int) round(244 * $index / ($count - 1)));
-            $pointY = $y + ($minimum === $maximum ? 61 : 73 - (int) round(24 * ($value - $minimum) / ($maximum - $minimum)));
+            $pointX = $x + 161 + (int) round(142 * $index / ($count - 1));
+            $pointY = $y + ($minimum === $maximum ? 5 : 14 - (int) round(21 * ($value - $minimum) / ($maximum - $minimum)));
             $points[] = [$pointX, $pointY];
         }
-
-        if ($count > 1) {
-            $coordinates = implode(' ', array_map(static fn (array $point): string => implode(',', $point), $points));
-            $this->elements[] = '<polyline points="'.$coordinates.'" fill="none" stroke="'.$this->palette['accent'].'" stroke-width="2" stroke-linejoin="round"/>';
-        }
+        $coordinates = implode(' ', array_map(static fn (array $point): string => implode(',', $point), $points));
+        $this->elements[] = '<polyline points="'.$coordinates.'" fill="none" stroke="'.$this->palette['accent'].'" stroke-width="1.7" stroke-linejoin="round"/>';
 
         foreach ($points as [$pointX, $pointY]) {
-            $this->dot($pointX, $pointY, 3, 'accent');
+            $this->dot($pointX, $pointY, 2, 'accent');
         }
     }
 
@@ -456,7 +416,7 @@ final class ReadmeSvg
             '<svg xmlns="http://www.w3.org/2000/svg" width="'.self::WIDTH.'" height="'.$this->height.'" viewBox="0 0 '.self::WIDTH.' '.$this->height.'" role="img" aria-labelledby="title description">',
             '  <title id="title">'.self::escape($this->title).'</title>',
             '  <desc id="description">'.self::escape($this->description).'</desc>',
-            '  <g font-family="system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif">',
+            '  <g font-family="-apple-system, BlinkMacSystemFont, Segoe UI, system-ui, sans-serif">',
             ...array_map(static fn (string $element): string => '    '.$element, $this->elements),
             '  </g>',
             '</svg>',

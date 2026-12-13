@@ -80,7 +80,38 @@ foreach ($visuals as $svg) {
     verifyReadmeSvg($svg);
 }
 expectVisualTest(str_contains($visuals['api-coverage.light.svg'], 'Banks &amp; cards &lt;example&gt;'), 'XML-sensitive labels must be escaped.');
-expectVisualTest(str_contains($visuals['quality-dashboard.dark.svg'], 'Recorded check failed')
-    && str_contains($visuals['quality-dashboard.dark.svg'], 'Structured test results unavailable for this run'), 'The dashboard must not reuse previous totals for a failed run.');
+
+$oneSnapshot = updateVisualHistory(['schema_version' => 1, 'snapshots' => []], $record);
+$twoSnapshots = updateVisualHistory($oneSnapshot, [
+    ...$record,
+    'source_commit' => str_repeat('c', 40),
+    'tests' => [...$record['tests'], 'total' => 8, 'assertions' => 19],
+]);
+
+foreach (['light', 'dark'] as $theme) {
+    $failure = $visuals['quality-dashboard.'.$theme.'.svg'];
+    expectVisualTest(str_contains($failure, 'Recorded check failed')
+        && str_contains($failure, 'Structured test results unavailable for this run')
+        && substr_count($failure, '>—</text>') === 2, 'The dashboard must not reuse or invent totals for a failed run.');
+
+    $empty = readmeQualityDashboard($theme, $record, []);
+    $single = readmeQualityDashboard($theme, $record, $oneSnapshot['snapshots']);
+    $trend = readmeQualityDashboard($theme, $record, $twoSnapshots['snapshots']);
+    verifyReadmeSvg($single);
+    verifyReadmeSvg($trend);
+
+    expectVisualTest($empty === $single
+        && ! str_contains($single, 'Verification history')
+        && ! str_contains($single, '<polyline')
+        && str_contains($single, '>6</text>')
+        && str_contains($single, '>13</text>'), 'Zero or one snapshots must render verified totals with no trend panels.');
+    expectVisualTest(str_contains($trend, '2 verified snapshots')
+        && str_contains($trend, '6–8')
+        && str_contains($trend, '13–19')
+        && substr_count($trend, '<polyline') === 2, 'Two verified snapshots must render both trend charts with independent ranges.');
+    $compactHeight = (int) loadVisualXml($single)->documentElement->getAttribute('height');
+    $trendHeight = (int) loadVisualXml($trend)->documentElement->getAttribute('height');
+    expectVisualTest($compactHeight < $trendHeight, 'Removing trend charts must reclaim vertical space.');
+}
 
 echo "Metrics and deterministic SVG checks passed.\n";

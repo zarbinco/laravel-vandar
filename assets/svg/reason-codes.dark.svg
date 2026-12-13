@@ -1,23 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="640" height="356" viewBox="0 0 640 356" role="img" aria-labelledby="title description">
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="95" viewBox="0 0 640 95" role="img" aria-labelledby="title description">
   <title id="title">Settlement reason codes</title>
-  <desc id="description">The bundled catalog uses separate backed enums for current and historical settlement reasons. Strict validation accepts current codes, and historical lookups preserve legacy values and meanings.</desc>
-  <g font-family="system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif">
-    <rect x="1" y="1" width="638" height="354" rx="16" fill="#101826" stroke="#33455d"/>
-    <rect x="32" y="27" width="4" height="27" rx="2" fill="#9ac6ef"/>
-    <text x="47" y="53" fill="#eff5fc" font-size="34" font-weight="700" text-anchor="start">Settlement reason codes</text>
-    <text x="32" y="81" fill="#b7c5d6" font-size="19" font-weight="400" text-anchor="start">A bundled catalog backed by two PHP enums</text>
-    <rect x="32" y="102" width="282" height="118" rx="8" fill="#1c3047" stroke="#33455d"/>
-    <text x="49" y="146" fill="#eff5fc" font-size="42" font-weight="700" text-anchor="start">41</text>
-    <text x="49" y="184" fill="#eff5fc" font-size="23" font-weight="650" text-anchor="start">Current codes</text>
-    <text x="49" y="208" fill="#b7c5d6" font-size="18" font-weight="400" text-anchor="start">For new settlement forms</text>
-    <rect x="326" y="102" width="282" height="118" rx="8" fill="#162233" stroke="#33455d"/>
-    <text x="343" y="146" fill="#eff5fc" font-size="42" font-weight="700" text-anchor="start">19</text>
-    <text x="343" y="184" fill="#eff5fc" font-size="23" font-weight="650" text-anchor="start">Legacy codes</text>
-    <text x="343" y="208" fill="#b7c5d6" font-size="18" font-weight="400" text-anchor="start">For receipts and reports</text>
-    <text x="32" y="249" fill="#eff5fc" font-size="20" font-weight="650" text-anchor="start">English and Persian labels</text>
-    <text x="32" y="274" fill="#b7c5d6" font-size="19" font-weight="400" text-anchor="start">Normalize input · Laravel rules</text>
-    <text x="32" y="298" fill="#b7c5d6" font-size="19" font-weight="400" text-anchor="start">Strict validation · Typed settlement DTO</text>
-    <text x="32" y="320" fill="#b7c5d6" font-size="17" font-weight="400" text-anchor="start">Strict checks accept current codes only.</text>
-    <text x="32" y="343" fill="#b7c5d6" font-size="17" font-weight="400" text-anchor="start">Legacy codes keep their original values and meanings.</text>
+  <desc id="description">The bundled catalog uses separate backed PHP enums for current and historical settlement reasons. Strict validation accepts current codes, and historical lookups preserve legacy values and meanings.</desc>
+  <g font-family="-apple-system, BlinkMacSystemFont, Segoe UI, system-ui, sans-serif">
+    <text x="0" y="43" fill="#e6edf3" font-size="32" font-weight="700" text-anchor="start">41</text>
+    <text x="0" y="68" fill="#b1bac4" font-size="18" font-weight="550" text-anchor="start">Current codes</text>
+    <text x="157" y="43" fill="#e6edf3" font-size="32" font-weight="700" text-anchor="start">19</text>
+    <text x="157" y="68" fill="#b1bac4" font-size="18" font-weight="550" text-anchor="start">Legacy codes</text>
+    <path d="M140 9 140 84" fill="none" stroke="#3d444d"/>
+    <path d="M299 9 299 84" fill="none" stroke="#3d444d"/>
+    <text x="319" y="26" fill="#e6edf3" font-size="17" font-weight="600" text-anchor="start">English and Persian labels</text>
+    <text x="319" y="48" fill="#b1bac4" font-size="16" font-weight="400" text-anchor="start">PHP enums · Typed settlement DTO</text>
+    <text x="319" y="70" fill="#b1bac4" font-size="16" font-weight="400" text-anchor="start">Current-code validation · Historical lookup</text>
   </g>
 </svg>

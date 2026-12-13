@@ -20,7 +20,7 @@ The first command regenerates `assets/svg/` from the checkout and recorded verif
 | `src/Enums/` and `lang/` | Reason-code values and titles used by the package. The generator reads the implemented catalog. |
 | `scripts/readme-visuals/render.php` | Shared light and dark palettes, layouts, and descriptions for the token lifecycle, safety, and SDK boundary figures. |
 | `assets/data/quality-metrics.json` and `assets/data/quality-history.json` | Latest recorded results and verified snapshots. Update these through the generator. |
-| `assets/svg/` | Generated image files. Review the diff and commit the regenerated files with their inputs. |
+| `assets/svg/` | Generated image files. Review both variants when changing their inputs. The workflow can publish these files on the default branch. |
 
 If a capability resource is renamed or removed, update the corresponding entry in `capabilities.json`. If a layout changes, verify the light and dark images at full width and at mobile width. Both READMEs use the same files.
 
@@ -58,7 +58,7 @@ Use `passed` only for a successful command, `failed` for one that failed, and `u
 php scripts/generate-readme-visuals.php --metrics=build/verified-quality-metrics.json
 ```
 
-The dashboard identifies the verified source revision. If a later PHPUnit run fails, the gate shows the failure and the current totals show as unavailable. Earlier counts stay in the history charts, with their original revisions in the history JSON.
+The dashboard identifies the source revision whose results it shows. If the representative PHPUnit run fails, the gate shows the failure and the latest totals are unavailable. A missing PHPUnit sample also leaves the totals unavailable. Earlier counts keep their original provenance in `quality-history.json`. The dashboard draws history charts once there are at least two verified snapshots. With zero or one, it omits the history section.
 
 To add an older release snapshot, use traceable results from PHP 8.3 and Laravel 13, with a matching full source SHA and verification date. A fully passing snapshot is added once per source commit. Use the history-only option to import it:
 
@@ -68,8 +68,20 @@ php scripts/generate-readme-visuals.php --history-snapshot=build/verified-releas
 
 If the generator rejects metrics, start by checking the source SHA, the sample’s runtime, and whether the reported statuses match the commands that ran. Keep JUnit reports and test output outside the committed assets. Their extra data is unnecessary for rendering the dashboard.
 
-## Apply a GitHub Actions update
+## Publish generated results with GitHub Actions
 
-The Tests workflow supplies a structured sample from the PHP 8.3 and Laravel 13 matrix job. The README visuals workflow reads that sample and the existing job outcomes for completed default-branch runs. The other compatibility jobs contribute only their own status. The dashboard counts come from the representative job alone.
+The Tests workflow supplies a structured sample from the PHP 8.3 and Laravel 13 matrix job. The README visuals workflow takes the test and assertion counts from that sample and uses other jobs for their individual check results. It accepts completed Tests runs from pushes to this repository’s default branch, including failed runs. To regenerate manually, open **Actions → README visuals → Run workflow** and select the default branch. If the matching Tests run is still in progress, its completion handles the update. Without a matching run, manual regeneration can produce a review artifact using the recorded results and their original source.
 
-The visuals workflow offers manual regeneration through **Run workflow**. It uses read-only repository access and uploads generated files for review. Apply the artifact to the intended source revision, check the JSON and SVG changes with `--check`, then open a regular review. Downloading an artifact leaves the branch untouched. Repository permissions to run Actions and access its artifacts are sufficient.
+The read-only generation job checks the source commit, verification run ID, and run attempt. The artifact contains changed files from the allowlist of fourteen SVGs and two generated metrics JSON files. The publication job receives `contents: write` and `actions: read`, checks that allowlist, and checks the live default-branch head and latest Tests run and attempt again before committing. An already published attempt or a regeneration with identical bytes ends without a commit.
+
+A previous generated-only commit can sit between the verified source and the current branch head. The workflow recognizes its source and verification trailers and checks the changed paths before reusing that source. The dashboard identifies the verified source commit, while the publish job uses the exact current branch head as `expectedHeadOid` for `createCommitOnBranch`. GitHub rejects the commit if that head has changed. [GraphQL commit input](https://docs.github.com/en/graphql/reference/commits#createcommitonbranchinput)
+
+The publication job uses the built-in `GITHUB_TOKEN`. Its commit does not trigger another push workflow. [GitHub token and workflow events](https://docs.github.com/en/actions/concepts/security/github_token#when-github_token-triggers-workflow-runs)
+
+### Repository requirements and artifact fallback
+
+In the repository’s **Settings → Actions → General**, check that Actions is enabled and that the organization and repository allow the workflow’s actions. Under **Workflow permissions**, check the inherited token defaults. The publish job explicitly requests `contents: write`; the permission must be effective for that job. The workflow and job declarations adjust the configured defaults, so a repository-wide write default is unnecessary. [Repository Actions settings](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/enabling-features-for-your-repository/managing-github-actions-settings-for-a-repository#setting-the-permissions-of-the-github_token-for-your-repository), [Job token permissions](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#how-permissions-are-calculated-for-a-workflow-job)
+
+Automatic publication also requires the existing default-branch protection and rulesets to allow a direct commit from GitHub Actions. If a rule requires a pull request or GitHub denies the write, use the generation job’s artifact through the normal review process. Keep the existing rules in force. [Protected branches](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches), [Repository rulesets](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/about-rulesets)
+
+Download `readme-visuals-<source-sha>-<tests-run-id>-<attempt>` from **Actions → README visuals** for the latest relevant run. A manual regeneration without a matching Tests run uses `0-0` for the last two fields. Confirm the artifact’s source revision and verification attempt against the intended branch, apply the generated files on a review branch, and run `php scripts/generate-readme-visuals.php --check` before opening the pull request. Regenerate first if a newer source revision or attempt superseded the artifact.

@@ -26,8 +26,27 @@ jobs:
     runs-on: ubuntu-latest
     env:
       DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+    outputs:
+      base_head: ${{ steps.source.outputs.base_head }}
+      source_sha: ${{ steps.source.outputs.sha }}
+      run_id: ${{ steps.source.outputs.run_id }}
+      attempt: ${{ steps.source.outputs.attempt }}
+      artifact_name: ${{ steps.current.outputs.artifact_name }}
 
     steps:
+      - name: Checkout trusted branch context
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: dom
+          coverage: none
+
       - name: Resolve current verification
         id: source
         env:
@@ -36,56 +55,29 @@ jobs:
           EVENT_RUN_ID: ${{ github.event.workflow_run.id }}
           EVENT_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
         run: |
-          branch=$(jq -rn --arg name "$DEFAULT_BRANCH" '$name | @uri')
-          sha=$(gh api "repos/$GITHUB_REPOSITORY/branches/$branch" --jq '.commit.sha')
-          if [[ "$sha" != "$EXPECTED_SHA" ]]; then
-            echo "::notice::The default branch has advanced. Skipping this revision."
-            exit 0
+          args=( "$EXPECTED_SHA" )
+          if [[ "$GITHUB_EVENT_NAME" == 'workflow_run' ]]; then
+            args+=( "$EVENT_RUN_ID" "$EVENT_ATTEMPT" )
           fi
+          php scripts/readme-visuals/publication.php resolve "${args[@]}"
 
-          run=$(gh api --method GET "repos/$GITHUB_REPOSITORY/actions/workflows/tests.yml/runs" \
-            -f event=push -f branch="$DEFAULT_BRANCH" -f head_sha="$sha" -F per_page=1 \
-            --jq '.workflow_runs[0] // {}')
-          run_id=$(jq -r '.id // ""' <<< "$run")
-          attempt=$(jq -r '.run_attempt // ""' <<< "$run")
-          if [[ "$GITHUB_EVENT_NAME" == "workflow_run" ]] &&
-             [[ "$run_id" != "$EVENT_RUN_ID" || "$attempt" != "$EVENT_ATTEMPT" ]]; then
-            echo "::notice::A newer verification exists. Skipping this run."
-            exit 0
-          fi
-          if [[ -n "$run_id" && $(jq -r '.status' <<< "$run") != "completed" ]]; then
-            echo "::notice::The latest verification is still running. Its completion will regenerate the visuals."
-            exit 0
-          fi
-
-          {
-            echo "sha=$sha"
-            echo "run_id=$run_id"
-            echo "attempt=$attempt"
-            echo "verified_at=$(jq -r '(.updated_at // "")[:10]' <<< "$run")"
-          } >> "$GITHUB_OUTPUT"
-
-      - name: Checkout verified source
+      - name: Prepare verified source and retain published history
         if: steps.source.outputs.sha != ''
-        uses: actions/checkout@v5
-        with:
-          ref: ${{ steps.source.outputs.sha }}
-          fetch-depth: 0
-          persist-credentials: false
-
-      - name: Setup PHP
-        if: steps.source.outputs.sha != ''
-        uses: shivammathur/setup-php@v2
-        with:
-          php-version: '8.3'
-          extensions: dom
-          coverage: none
+        env:
+          SOURCE_SHA: ${{ steps.source.outputs.sha }}
+          BASE_HEAD: ${{ steps.source.outputs.base_head }}
+        run: |
+          git switch --detach "$SOURCE_SHA"
+          if [[ "$BASE_HEAD" != "$SOURCE_SHA" ]]; then
+            git restore --source="$BASE_HEAD" --worktree -- assets/svg assets/data/quality-metrics.json assets/data/quality-history.json
+          fi
 
       - name: Verify the visualization tools
         if: steps.source.outputs.sha != ''
         run: |
           php scripts/readme-visuals/tests/metadata-test.php
           php scripts/readme-visuals/tests/metrics-test.php
+          php scripts/readme-visuals/tests/publication-test.php
 
       - name: Generate the review files
         id: assets
@@ -93,6 +85,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           SOURCE_SHA: ${{ steps.source.outputs.sha }}
+          BASE_HEAD: ${{ steps.source.outputs.base_head }}
           RUN_ID: ${{ steps.source.outputs.run_id }}
           ATTEMPT: ${{ steps.source.outputs.attempt }}
           VERIFIED_AT: ${{ steps.source.outputs.verified_at }}
@@ -100,9 +93,9 @@ jobs:
           test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
           input="$RUNNER_TEMP/readme-visuals-input"
           output="$RUNNER_TEMP/readme-visuals-update"
-          mkdir -p "$input" "$output"
+          mkdir -p "$input"
           args=()
-          if [[ -n "$RUN_ID" ]]; then
+          if [[ "$RUN_ID" != '0' ]]; then
             gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/attempts/$ATTEMPT/jobs" \
               --paginate --slurp | jq '[.[].jobs[] | {name, conclusion, steps}]' > "$input/jobs.json"
             args=( "--ci-jobs=$input/jobs.json" "--workflow-run=$RUN_ID" "--verified-at=$VERIFIED_AT" )
@@ -117,11 +110,8 @@ jobs:
           fi
 
           php scripts/generate-readme-visuals.php "${args[@]}"
-          git ls-files --modified --others --exclude-standard -z -- assets/svg assets/data > "$input/changed"
-          if [[ -s "$input/changed" ]]; then
-            while IFS= read -r -d '' asset; do
-              install -D -- "$asset" "$output/$asset"
-            done < "$input/changed"
+          changed=$(php scripts/readme-visuals/publication.php bundle "$BASE_HEAD" "$output")
+          if [[ "$changed" != '0' ]]; then
             echo "dir=$output" >> "$GITHUB_OUTPUT"
           fi
 
@@ -131,29 +121,58 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           SOURCE_SHA: ${{ steps.source.outputs.sha }}
+          BASE_HEAD: ${{ steps.source.outputs.base_head }}
           RUN_ID: ${{ steps.source.outputs.run_id }}
           ATTEMPT: ${{ steps.source.outputs.attempt }}
         run: |
-          branch=$(jq -rn --arg name "$DEFAULT_BRANCH" '$name | @uri')
-          sha=$(gh api "repos/$GITHUB_REPOSITORY/branches/$branch" --jq '.commit.sha')
-          if [[ "$sha" != "$SOURCE_SHA" ]]; then
-            echo "::notice::The default branch advanced during generation. Discarding these files."
-            exit 0
+          if php scripts/readme-visuals/publication.php confirm "$BASE_HEAD" "$SOURCE_SHA" "$RUN_ID" "$ATTEMPT"; then
+            echo "artifact_name=readme-visuals-$SOURCE_SHA-$RUN_ID-$ATTEMPT" >> "$GITHUB_OUTPUT"
+          else
+            status=$?
+            if [[ "$status" != '3' ]]; then
+              exit "$status"
+            fi
+            echo "::notice::The branch or verification changed during generation."
           fi
-          run=$(gh api --method GET "repos/$GITHUB_REPOSITORY/actions/workflows/tests.yml/runs" \
-            -f event=push -f branch="$DEFAULT_BRANCH" -f head_sha="$sha" -F per_page=1 \
-            --jq '.workflow_runs[0] // {}')
-          if [[ $(jq -r '.id // ""' <<< "$run") != "$RUN_ID" ||
-                $(jq -r '.run_attempt // ""' <<< "$run") != "$ATTEMPT" ]]; then
-            echo "::notice::A newer verification started during generation. Discarding these files."
-            exit 0
-          fi
-          echo "upload=true" >> "$GITHUB_OUTPUT"
 
-      - name: Upload changed visual assets for maintainer review
-        if: steps.current.outputs.upload == 'true'
+      - name: Retain the generated assets as a review artifact
+        if: steps.current.outputs.artifact_name != ''
         uses: actions/upload-artifact@v6
         with:
-          name: readme-visuals-${{ steps.source.outputs.sha }}
+          name: ${{ steps.current.outputs.artifact_name }}
           path: ${{ steps.assets.outputs.dir }}
           if-no-files-found: error
+
+  publish:
+    needs: generate
+    if: needs.generate.outputs.artifact_name != '' && needs.generate.outputs.run_id != '0'
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: read
+      contents: write
+    env:
+      DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+    steps:
+      - name: Checkout publication base
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ needs.generate.outputs.base_head }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Download this workflow's asset bundle
+        uses: actions/download-artifact@v5
+        with:
+          name: ${{ needs.generate.outputs.artifact_name }}
+          path: ${{ runner.temp }}/readme-visuals-publish
+
+      - name: Commit only the changed generated files
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_SHA: ${{ needs.generate.outputs.source_sha }}
+          BASE_HEAD: ${{ needs.generate.outputs.base_head }}
+          RUN_ID: ${{ needs.generate.outputs.run_id }}
+          ATTEMPT: ${{ needs.generate.outputs.attempt }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$BASE_HEAD"
+          php scripts/readme-visuals/publication.php publish "$BASE_HEAD" "$SOURCE_SHA" "$RUN_ID" "$ATTEMPT" "$RUNNER_TEMP/readme-visuals-publish"

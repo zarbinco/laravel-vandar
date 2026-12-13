@@ -15,21 +15,12 @@
 
 ## شروع سریع
 
-نصب پکیج با Composer:
+پکیج را نصب کنید و فایل تنظیمات را منتشر کنید.
 
 <div dir="ltr">
 
 ```bash
 composer require zarbinco/laravel-vandar
-```
-
-</div>
-
-انتشار فایل تنظیمات Laravel:
-
-<div dir="ltr">
-
-```bash
 php artisan vendor:publish --tag=vandar-config
 ```
 
@@ -68,6 +59,18 @@ if ($balance->successful()) {
 
 پیش از فعال کردن درخواست‌های انتقال وجه، [نکات امنیتی](docs/fa/security.md) و [راهنمای اتصال پرداخت در Laravel](docs/fa/laravel-payment-integration.md) را بخوانید.
 
+## وضعیت پروژه
+
+<a href="https://github.com/zarbinco/laravel-vandar/actions/workflows/tests.yml">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/svg/quality-dashboard.dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="assets/svg/quality-dashboard.light.svg">
+    <img alt="تعداد تست‌ها و assertionهای ثبت‌شدهٔ PHPUnit و نتایج بررسی کیفیت" src="assets/svg/quality-dashboard.light.svg">
+  </picture>
+</a>
+
+اگر آماری نمایش داده شود، حاصل یک اجرای PHPUnit با PHP 8.3 و Laravel 13 روی کامیت درج‌شده است. [آخرین اجراهای تست](https://github.com/zarbinco/laravel-vandar/actions/workflows/tests.yml)
+
 ## قابلیت‌های اصلی
 
 <a href="docs/fa/endpoint-support.md">
@@ -78,39 +81,14 @@ if ($balance->successful()) {
   </picture>
 </a>
 
-پیاده‌سازی فعلی شامل این بخش‌هاست:
-
-- عملیات IPG شامل ارسال درخواست پرداخت، ساخت URL درگاه، دریافت اطلاعات تراکنش، verify و helperهای ایمن برای callback.
-- اطلاعات کسب‌وکار، کاربران، موجودی، alias کیف پول و فهرست تراکنش‌ها.
-- Customers، فیلدهای مشتری، عملیات کیف پول مشتری، احراز هویت مشتری و cash-in code مشتری.
-- کارت‌ها و IBANهای مشتری.
-- استعلام‌های بانکی و هویتی شامل KYC، Shahkar، شناسه ملی، کد پستی، اطلاعات شرکت، IBAN، کارت و تبدیل کارت به IBAN.
-- عملیات refund، settlement، queued settlement و batch settlement.
-- عملیات Avand / cash-in شامل حساب، موجودی، statement، label، code، تراکنش‌های PIC و suspicious payment.
-- Subscription / Direct Debit شامل بانک‌ها، authorizationها، withdrawalها و refundها.
-- مدیریت امن Access Token و Refresh Token با token storeهای `config`، `cache` و `custom`.
-- DTO ساختاریافته‌ی `VandarResponse` و مدیریت ساختاریافته‌ی exceptionهای API.
-- redaction اطلاعات حساس در لاگ‌های پکیج و context خطاها.
-- fakeهای آفلاین، Laravel HTTP testing fake و assertionهای مربوط به درخواست‌ها.
-- دسترسی raw API برای سناریوهای پیشرفته‌ای که هنوز resource اختصاصی ندارند.
-
 جزئیات هر عملیات در [جدول APIهای پشتیبانی‌شده](docs/fa/endpoint-support.md) آمده است. راوند در [نقشهٔ راه](docs/fa/roadmap.md) قرار دارد.
 
 ## ارزش پیشنهادی
 
-در پروژه‌های Laravel می‌توانید از facade، service provider، تنظیمات، داده‌های درخواست و مدیریت خطای یکسان استفاده کنید. برای آزمایش اتصال، fakeهای آفلاین و بررسی درخواست‌ها در دسترس‌اند. از طریق resource خام هم می‌توانید دیگر عملیات وندار را فراخوانی کنید.
-
-## وضعیت پروژه
-
-<a href="https://github.com/zarbinco/laravel-vandar/actions/workflows/tests.yml">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/svg/quality-dashboard.dark.svg">
-    <source media="(prefers-color-scheme: light)" srcset="assets/svg/quality-dashboard.light.svg">
-    <img alt="داشبورد کیفیت با تعداد تست‌ها و assertionهای PHPUnit، نتیجهٔ کنترل‌های کیفیت و سوابق اجرا" src="assets/svg/quality-dashboard.light.svg">
-  </picture>
-</a>
-
-نتیجه‌های داشبورد به کامیت مشخص‌شده در تصویر مربوط‌اند. آخرین اجراها را در [گردش‌کار تست](https://github.com/zarbinco/laravel-vandar/actions/workflows/tests.yml) ببینید.
+- مدیریت امن Access Token و Refresh Token با مخزن مبتنی بر تنظیمات، کش یا مخزن سفارشی.
+- ساختار یکسان برای درخواست‌ها، DTO پاسخ `VandarResponse` و exceptionهای API، همراه با دسترسی مستقیم به API در صورت نیاز.
+- redaction اطلاعات حساس در لاگ‌های پکیج و جزئیات خطاها.
+- fakeهای آفلاین و HTTP در Laravel برای آزمودن درخواست‌ها.
 
 ## سازگاری
 
@@ -122,18 +100,9 @@ if ($balance->successful()) {
   </picture>
 </a>
 
-| Laravel | Testbench استفاده‌شده در CI پکیج | PHP پشتیبانی‌شده |
-| ------- | -------------------------------------: | ---------------- |
-| 12      |                                    10 | 8.2–8.5          |
-| 13      |                                    11 | 8.3–8.5          |
+Laravel 12 حداقل نسخه‌ی Laravel پشتیبانی‌شده است و با PHP 8.2 کار می‌کند. Laravel 13 به PHP 8.3 یا جدیدتر نیاز دارد. Testbench فقط برای توسعه و تست پکیج استفاده می‌شود. [جدول و سیاست سازگاری](docs/fa/backward-compatibility.md)
 
-Laravel 12 حداقل نسخه‌ی Laravel پشتیبانی‌شده است. پشتیبانی Laravel 11 عمدا حذف شده است و این تغییر از نسخهٔ 1.0.0 اعمال شد. برای نسخه‌های فعلی، Laravel 12 یا Laravel 13 لازم است.
-
-Testbench فقط dependency توسعه است. اپلیکیشن‌ها Testbench را به‌عنوان package runtime نصب نمی‌کنند. Composer بر اساس نسخه‌ی PHP و Laravel اپلیکیشن، dependencyهای سازگار را انتخاب می‌کند.
-
-Laravel 13 به PHP 8.3 یا جدیدتر نیاز دارد و روی PHP 8.2 نصب نمی‌شود. مصرف‌کننده‌های Laravel 12 می‌توانند از PHP 8.2 استفاده کنند.
-
-اپلیکیشن‌های Laravel 11 باید تا زمان upgrade به Laravel 12 یا Laravel 13 روی آخرین release سازگار با Laravel 11 بمانند؛ برای نمونه `composer require zarbinco/laravel-vandar:^0.4`. نصب‌های فعلی Laravel 11 فقط به‌خاطر وجود release جدید ناگهان fail نمی‌شوند، اما update آزاد بعدی Composer نباید این release ناسازگار را نصب کند.
+اگر از Laravel 11 استفاده می‌کنید، تا زمان ارتقا می‌توانید پکیج را با `composer require zarbinco/laravel-vandar:^0.4` نصب کنید. [راهنمای ارتقا](UPGRADE.md)
 
 ## چرخهٔ توکن
 
@@ -145,7 +114,7 @@ Laravel 13 به PHP 8.3 یا جدیدتر نیاز دارد و روی PHP 8.2 ن
   </picture>
 </a>
 
-پکیج از مخزن توکن تنظیم‌شده و تمدید زمان‌بندی‌شده پشتیبانی می‌کند. تمدید هنگام درخواست و بازیابی درخواست‌های مجاز پس از پاسخ `401` را می‌توانید جداگانه فعال کنید. جزئیات قفل مشترک، مخزن سفارشی و بازیابی در [راهنمای تمدید توکن](docs/fa/token-refresh.md) آمده است.
+تمدید توکن هنگام درخواست اختیاری است. بازیابی درخواست‌های مجاز `GET`، `HEAD` و `OPTIONS` پس از پاسخ `401` هم تنظیم جداگانه‌ای دارد. برای زمان‌بندی تمدید، قفل مشترک یا مخزن سفارشی، [راهنمای تمدید توکن](docs/fa/token-refresh.md) را ببینید.
 
 ## ایمنی درخواست‌های مالی
 
@@ -157,7 +126,7 @@ Laravel 13 به PHP 8.3 یا جدیدتر نیاز دارد و روی PHP 8.2 ن
   </picture>
 </a>
 
-سیاست ارسال دوباره برای درخواست‌های مالی محافظت‌شده به عملیات مربوط بستگی دارد. اگر با پایان مهلت درخواست نتیجه نامعلوم ماند، پیش از ارسال دوباره وضعیت عملیات را با وندار تطبیق دهید. جزئیات در [چک‌لیست محیط عملیاتی](docs/fa/production-checklist.md) آمده است.
+امکان ارسال دوباره به نوع عملیات بستگی دارد. اگر مهلت درخواست تمام شد و نتیجه مشخص نبود، پیش از ارسال دوباره، وضعیت عملیات را با وندار تطبیق دهید. [چک‌لیست محیط عملیاتی](docs/fa/production-checklist.md)
 
 ## کدهای علت تسویه
 
@@ -169,11 +138,7 @@ Laravel 13 به PHP 8.3 یا جدیدتر نیاز دارد و روی PHP 8.2 ن
   </picture>
 </a>
 
-برای ساخت فهرست کشویی فرم تسویه از `ReasonCodes::options()` و برای نمایش علت یک پرداخت ثبت‌شده از `ReasonCodes::title()` استفاده کنید. پکیج ۴۱ کد جاری و ۱۹ کد قدیمی برای سوابق پرداخت دارد. عنوان همهٔ کدها به فارسی و انگلیسی در دسترس است.
-
-برای اعتبارسنجی پیش از ارسال تسویه، یک عضو `ReasonCode` یا رشته‌ای از کدهای جاری را به پارامتر اختیاری `reasonCode` در `SettlementCreateData` بدهید. اگر درخواست را به‌صورت آرایه می‌سازید، همین بررسی را با `ReasonCodes::require()` انجام دهید. انتخاب علت با برنامهٔ شماست و فهرست کدها از زمان نصب پکیج در دسترس است.
-
-نمونه‌های فرم، انواع درخواست تسویه و نمایش سوابق را در [راهنمای کدهای علت تسویه](docs/fa/usage.md#کدهای-علت-تسویه) ببینید.
+برای گزینه‌های فرم از `ReasonCodes::options()` و برای نمایش علت پرداخت‌های ثبت‌شده از `ReasonCodes::title()` استفاده کنید. برای اعتبارسنجی پیش از ارسال، یک عضو `ReasonCode` یا رشته‌ای از کدهای جاری را در پارامتر اختیاری `reasonCode` از `SettlementCreateData` بگذارید. برای درخواست آرایه‌ای، از `ReasonCodes::require()` استفاده کنید. [راهنمای کدهای علت تسویه](docs/fa/usage.md#کدهای-علت-تسویه)
 
 ## معماری
 
@@ -185,9 +150,12 @@ Laravel 13 به PHP 8.3 یا جدیدتر نیاز دارد و روی PHP 8.2 ن
   </picture>
 </a>
 
-این SDK درخواست‌ها و پاسخ‌های API وندار را مدیریت می‌کند. ثبت و مدیریت وضعیت پرداخت، دفتر مالی، تطبیق تراکنش‌ها، قواعد دسترسی و جلوگیری از پردازش تکراری بر عهدهٔ برنامهٔ شماست.
+برنامهٔ شما پس از تأیید تراکنش دربارهٔ به‌روزرسانی وضعیت پرداخت و ثبت در دفتر مالی تصمیم می‌گیرد. تطبیق تراکنش‌ها، مجوز دسترسی و جلوگیری از پردازش تکراری نیز بر عهدهٔ برنامه است.
 
-پکیج از طریق facade به نام `Vandar` و entry pointهای resource محور در دسترس است:
+<details>
+<summary>متدهای facade و نوع پاسخ‌ها</summary>
+
+متدهای زیر از طریق facade به نام `Vandar` در دسترس‌اند.
 
 <div dir="ltr">
 
@@ -216,6 +184,8 @@ Vandar::raw();
 `Vandar::tokens()` برای اپلیکیشن‌هایی است که عمدا lifecycle مربوط به token را از طریق SDK مدیریت می‌کنند. خود accessor بخشی از سطح پشتیبانی‌شده‌ی facade است، اما methodهای سطح پایین `TokenManager` و جزئیات پیاده‌سازی token store زیر پوشش تضمین compatibility API عمومی نیستند.
 
 تمام resourceهای نام‌گذاری‌شده برای پاسخ‌های HTTP مقدار `Zarbinco\LaravelVandar\DTO\VandarResponse` برمی‌گردانند. این DTO برای بررسی status، خواندن JSON/data، پیام‌ها، خطاها، اطلاعات rate limit، diagnostics مربوط به body خام و خروجی redacted helper دارد.
+
+</details>
 
 ## مستندات تکمیلی
 
